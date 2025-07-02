@@ -46,7 +46,8 @@ DEFAULT_CONFIG = {
         "pdf_to_markdown": True,      # PDF 轉 Markdown
         "simplified_to_traditional": True,  # 簡體轉繁體
         "space_cleaning": True,       # 文字間多餘空格清除
-        "llm_chart_conversion": True # LLM 圖表轉文字功能
+        "llm_chart_conversion": True, # LLM 圖表轉文字功能
+        "llm_table_merge": False      # LLM 智能判斷表格合併至md輸出
     },
     "pdf_processor": {
         "input_extensions": [".pdf"],
@@ -58,6 +59,12 @@ DEFAULT_CONFIG = {
         "max_output_tokens": 3000,
         "temperature": 0.3,
         "prompt_template": "請詳細描述這張圖片中的內容，包括所有文字、數據、結構等信息。如果是表格，請按行列順序完整轉錄所有內容。如果是圖表，請描述圖表類型、數據趨勢、標籤等。如果有不可辨識的區域，請誠實說明。請用中文回應。"
+    },
+    "llm_table_merge_processor": {
+        "model": "gemini-2.5-flash",
+        "max_output_tokens": 3000,
+        "temperature": 0.3,
+        "prompt_template": "分析以下內容，識別是否存在跨頁分割的表格。如果發現跨頁表格，請將其智能合併為完整的表格格式。保持原有的表格結構和所有數據完整性。如果沒有跨頁表格，請保持原內容不變。請用中文回應，輸出純文字格式的表格。"
     },
     "s2t_converter": {
         "config": "s2t",  # s2t, s2tw, s2hk, s2twp
@@ -187,14 +194,26 @@ class MainProcessor:
         print("🚀 初始化文件處理器...")
         enabled_features = self.config.get("enabled_features", {})
         
+        # 檢查 LLM 功能互斥性
+        if enabled_features.get("llm_chart_conversion", False) and enabled_features.get("llm_table_merge", False):
+            print("⚠️ 檢測到 LLM 圖表轉換 和 LLM 智能表格合併 同時啟用")
+            print("🔄 只使用 LLM 智能表格合併功能，停用圖表轉換功能")
+            enabled_features["llm_chart_conversion"] = False
+            enabled_features["llm_table_merge"] = True
+            self.config["enabled_features"] = enabled_features
+            self._save_config(self.config)
+        
         # 初始化 PDF 處理器
         if enabled_features.get("pdf_to_markdown", False):
             try:
                 print("📄 初始化 PDF 轉 Markdown 處理器...")
                 
-                # 檢查是否啟用 LLM 圖表轉換功能
-                if enabled_features.get("llm_chart_conversion", False):
-                    print("🤖 啟用 GEMINI 圖表轉換 - 使用增強版處理器")
+                # 檢查是否啟用任何 LLM 功能
+                if enabled_features.get("llm_chart_conversion", False) or enabled_features.get("llm_table_merge", False):
+                    if enabled_features.get("llm_table_merge", False):
+                        print("🧠 啟用 GEMINI 智能表格合併 - 使用增強版處理器")
+                    else:
+                        print("🤖 啟用 GEMINI 圖表轉換 - 使用增強版處理器")
                     self.processors["pdf_to_markdown"] = EnhancedPDFProcessor(self.config)
                     print("✅ 增強版 PDF 處理器就緒")
                 else:
@@ -206,7 +225,10 @@ class MainProcessor:
                 self._log_error_details(
                     e, 
                     "PDF 處理器初始化失敗",
-                    {"llm_enabled": enabled_features.get("llm_chart_conversion", False)}
+                    {
+                        "llm_chart_enabled": enabled_features.get("llm_chart_conversion", False),
+                        "llm_table_merge_enabled": enabled_features.get("llm_table_merge", False)
+                    }
                 )
                 logger.error(f"PDF 處理器初始化失敗: {e}")
                 print("❌ PDF 處理器初始化失敗，將跳過此功能")
@@ -504,7 +526,8 @@ class MainProcessor:
                 "pdf_to_markdown": "PDF 轉 Markdown",
                 "simplified_to_traditional": "簡體轉繁體",
                 "space_cleaning": "空格清除",
-                "llm_chart_conversion": "LLM 圖表轉文字"
+                "llm_chart_conversion": "LLM 圖表轉文字",
+                "llm_table_merge": "LLM 智能表格合併"
             }.get(feature, feature)
             print(f"   {status} {feature_name}")
         
@@ -520,9 +543,15 @@ class MainProcessor:
         if enabled_features.get("llm_chart_conversion"):
             llm_config = self.config.get("llm_chart_processor", {})
             enabled_types = llm_config.get("enabled_block_types", [])
-            model = llm_config.get("model", "gemini-2.0-flash")
-            print(f"   🤖 LLM 模型: {model}")
+            model = llm_config.get("model", "gemini-2.5-flash")
+            print(f"   🤖 LLM 圖表轉換模型: {model}")
             print(f"   📊 處理類型: {', '.join(enabled_types)}")
+            print(f"   🔑 需要 GOOGLE_API_KEY 環境變數")
+        
+        if enabled_features.get("llm_table_merge"):
+            llm_merge_config = self.config.get("llm_table_merge_processor", {})
+            model = llm_merge_config.get("model", "gemini-2.5-flash")
+            print(f"   🧠 LLM 表格合併模型: {model}")
             print(f"   🔑 需要 GOOGLE_API_KEY 環境變數")
         
         print("=" * 60)
@@ -535,12 +564,13 @@ class MainProcessor:
         enabled_features = self.config.get("enabled_features", {})
         
         # 編輯功能開關
-        for feature in ["pdf_to_markdown", "simplified_to_traditional", "space_cleaning", "llm_chart_conversion"]:
+        for feature in ["pdf_to_markdown", "simplified_to_traditional", "space_cleaning", "llm_chart_conversion", "llm_table_merge"]:
             feature_name = {
                 "pdf_to_markdown": "PDF 轉 Markdown",
                 "simplified_to_traditional": "簡體轉繁體",
                 "space_cleaning": "空格清除",
-                "llm_chart_conversion": "LLM 圖表轉文字"
+                "llm_chart_conversion": "LLM 圖表轉文字",
+                "llm_table_merge": "LLM 智能表格合併"
             }.get(feature, feature)
             
             current = enabled_features.get(feature, False)
@@ -550,6 +580,20 @@ class MainProcessor:
                 enabled_features[feature] = True
             elif response == 'n':
                 enabled_features[feature] = False
+        
+        # 檢查 LLM 功能互斥性
+        if enabled_features.get("llm_chart_conversion", False) and enabled_features.get("llm_table_merge", False):
+            print("\n⚠️ 檢測到 LLM 圖表轉換 和 LLM 智能表格合併 同時啟用")
+            print("🔄 只能選擇其中一項功能")
+            choice = input("請選擇保留哪個功能 [1: 圖表轉換, 2: 表格合併]: ").strip()
+            if choice == "2":
+                enabled_features["llm_chart_conversion"] = False
+                enabled_features["llm_table_merge"] = True
+                print("✅ 已保留 LLM 智能表格合併，停用圖表轉換")
+            else:
+                enabled_features["llm_chart_conversion"] = True
+                enabled_features["llm_table_merge"] = False
+                print("✅ 已保留 LLM 圖表轉換，停用表格合併")
         
         # 編輯簡繁轉換配置
         if enabled_features.get("simplified_to_traditional"):
@@ -602,6 +646,23 @@ class MainProcessor:
             print("   請確保在 .env 文件中設定 GOOGLE_API_KEY")
             print("   或在環境變數中設定此金鑰")
         
+        # 編輯 LLM 智能表格合併配置
+        if enabled_features.get("llm_table_merge"):
+            print(f"\n🧠 LLM 智能表格合併配置:")
+            
+            # 配置模型參數
+            current_model = self.config.get("llm_table_merge_processor", {}).get("model", "gemini-2.5-flash")
+            response = input(f"GEMINI 模型 (當前: {current_model}) [回車保持]: ").strip()
+            if response:
+                if "llm_table_merge_processor" not in self.config:
+                    self.config["llm_table_merge_processor"] = {}
+                self.config["llm_table_merge_processor"]["model"] = response
+            
+            # 提醒設定API金鑰
+            print("\n🔑 重要提醒:")
+            print("   請確保在 .env 文件中設定 GOOGLE_API_KEY")
+            print("   或在環境變數中設定此金鑰")
+        
         # 保存配置
         self.config["enabled_features"] = enabled_features
         self._save_config(self.config)
@@ -614,6 +675,15 @@ class MainProcessor:
             print("   - 需要 GOOGLE_API_KEY 才能正常工作")
             print("   - 處理時間會比標準模式更長")
             print("   - 輸出文件會有 '_enhanced.md' 後綴")
+        
+        if enabled_features.get("llm_table_merge"):
+            print("\n📋 LLM 智能表格合併使用說明:")
+            print("   - 此功能會智能識別並合併跨頁分割的表格")
+            print("   - 使用 GEMINI 的語言理解能力分析表格連續性")
+            print("   - 需要 GOOGLE_API_KEY 才能正常工作")
+            print("   - 處理時間會比標準模式更長")
+            print("   - 輸出文件會有 '_enhanced.md' 後綴")
+            print("   - 與圖表轉換功能互斥，不能同時啟用")
 
 def main():
     """主函數"""
