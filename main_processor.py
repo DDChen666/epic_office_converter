@@ -46,8 +46,8 @@ DEFAULT_CONFIG = {
         "pdf_to_markdown": True,      # PDF 轉 Markdown
         "simplified_to_traditional": True,  # 簡體轉繁體
         "space_cleaning": True,       # 文字間多餘空格清除
-        "llm_chart_conversion": True, # LLM 圖表轉文字功能
-        "llm_table_merge": False      # LLM 智能判斷表格合併至md輸出
+        "llm_chart_conversion": False, # LLM 圖表轉文字功能(圖表替代為文字描述) (尚有BUG如表格未能合併問題需要解決)
+        "llm_table_merge": True      # LLM 智能判斷表格合併至md輸出(表格合併)
     },
     "pdf_processor": {
         "input_extensions": [".pdf"],
@@ -546,13 +546,13 @@ class MainProcessor:
             model = llm_config.get("model", "gemini-2.5-flash")
             print(f"   🤖 LLM 圖表轉換模型: {model}")
             print(f"   📊 處理類型: {', '.join(enabled_types)}")
-            print(f"   🔑 需要 GOOGLE_API_KEY 環境變數")
+            print(f"   🔑 需要 GOOGLE_API_KEY 環境變數（可選 GOOGLE_API_KEY2 雙key負載均衡）")
         
         if enabled_features.get("llm_table_merge"):
             llm_merge_config = self.config.get("llm_table_merge_processor", {})
             model = llm_merge_config.get("model", "gemini-2.5-flash")
             print(f"   🧠 LLM 表格合併模型: {model}")
-            print(f"   🔑 需要 GOOGLE_API_KEY 環境變數")
+            print(f"   🔑 需要 GOOGLE_API_KEY 環境變數（可選 GOOGLE_API_KEY2 雙key負載均衡）")
         
         print("=" * 60)
     

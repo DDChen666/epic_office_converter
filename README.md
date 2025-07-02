@@ -58,9 +58,19 @@ pip install -r requirements.txt
 ### 2. 配置 GOOGLE_API_KEY（使用LLM功能時需要）
 
 ```bash
-# 創建 .env 文件
+# 創建 .env 文件（單 API key）
 echo "GOOGLE_API_KEY=your_google_api_key_here" > .env
+
+# 或使用雙 API key 負載均衡（推薦）
+echo "GOOGLE_API_KEY=your_primary_api_key" > .env
+echo "GOOGLE_API_KEY2=your_secondary_api_key" >> .env
 ```
+
+**🔑 雙 API Key 功能**：
+- ✅ 自動負載均衡：輪流使用兩個 API key
+- ✅ 智能切換：當一個 key 遇到配額/錯誤時自動切換
+- ✅ 提高穩定性：避免單一 API key 限制
+- ✅ 詳細記錄：追蹤每個 key 的使用情況
 
 ### 3. 基本使用
 
@@ -130,9 +140,18 @@ python main_processor.py
 
 1. **API 金鑰設置**
    ```bash
-   # 在 .env 文件中設置
+   # 在 .env 文件中設置（單 key）
    GOOGLE_API_KEY=your_google_api_key_here
+   
+   # 或雙 key 負載均衡（推薦）
+   GOOGLE_API_KEY=your_primary_api_key
+   GOOGLE_API_KEY2=your_secondary_api_key
    ```
+   
+   **雙 API Key 優勢**：
+   - 🚀 提升處理速度：兩個 key 並行使用
+   - 🛡️ 增強穩定性：自動故障切換
+   - 📈 擴展配額：雙倍 API 使用限額
 
 2. **啟用功能**
    ```bash
