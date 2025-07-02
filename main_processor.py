@@ -12,7 +12,9 @@ import json
 from pathlib import Path
 from typing import Dict, List, Optional
 import logging
+import traceback  # 添加traceback支持
 from datetime import datetime
+from tqdm import tqdm
 
 # Windows 編碼修正
 if os.name == "nt":
@@ -25,6 +27,7 @@ if os.name == "nt":
 # 導入處理器模塊
 try:
     from pdf_to_markdown_processor import MarkerPDFProcessor
+    from enhanced_pdf_processor import EnhancedPDFProcessor
     from simplified_to_traditional_converter import SimplifiedToTraditionalConverter
     from space_cleaner import SpaceCleaner
 except ImportError as e:
@@ -42,11 +45,19 @@ DEFAULT_CONFIG = {
     "enabled_features": {
         "pdf_to_markdown": True,      # PDF 轉 Markdown
         "simplified_to_traditional": True,  # 簡體轉繁體
-        "space_cleaning": True        # 空格清除
+        "space_cleaning": True,       # 文字間多餘空格清除
+        "llm_chart_conversion": True # LLM 圖表轉文字功能
     },
     "pdf_processor": {
         "input_extensions": [".pdf"],
         "output_formats": ["markdown", "json", "pdf_copy"]
+    },
+    "llm_chart_processor": {
+        "enabled_block_types": ["Table", "Figure", "List", "Chart"],
+        "model": "gemini-2.5-flash",
+        "max_output_tokens": 3000,
+        "temperature": 0.3,
+        "prompt_template": "請詳細描述這張圖片中的內容，包括所有文字、數據、結構等信息。如果是表格，請按行列順序完整轉錄所有內容。如果是圖表，請描述圖表類型、數據趨勢、標籤等。如果有不可辨識的區域，請誠實說明。請用中文回應。"
     },
     "s2t_converter": {
         "config": "s2t",  # s2t, s2tw, s2hk, s2twp
@@ -63,12 +74,17 @@ DEFAULT_CONFIG = {
     ]
 }
 
-# 日誌設定
+# 創建logs目錄
+from pathlib import Path
+logs_dir = Path("logs")
+logs_dir.mkdir(exist_ok=True)
+
+# 日誌設定 - 統一輸出到logs目錄
 logging.basicConfig(
     level=logging.INFO,
     format='%(asctime)s - %(levelname)s - %(message)s',
     handlers=[
-        logging.FileHandler('main_processor.log', encoding='utf-8'),
+        logging.FileHandler(logs_dir / 'main_processor.log', encoding='utf-8'),
         logging.StreamHandler()
     ]
 )
@@ -89,6 +105,47 @@ class MainProcessor:
         self.processors = {}
         self._initialize_processors()
     
+    def _log_error_details(self, error: Exception, context: str = "", 
+                          operation_params: Dict = None) -> None:
+        """
+        記錄詳細的錯誤信息到日誌
+        
+        Args:
+            error: 異常對象
+            context: 錯誤上下文描述
+            operation_params: 操作參數
+        """
+        try:
+            # 基本錯誤信息
+            error_info = {
+                "timestamp": datetime.now().isoformat(),
+                "context": context,
+                "error_type": type(error).__name__,
+                "error_message": str(error),
+                "traceback": traceback.format_exc()
+            }
+            
+            # 添加操作參數（移除敏感信息）
+            if operation_params:
+                safe_params = operation_params.copy()
+                # 隱藏文件路徑等敏感信息
+                for key in safe_params:
+                    if "path" in key.lower() and isinstance(safe_params[key], Path):
+                        safe_params[key] = str(safe_params[key]).replace(str(Path.home()), "~")
+                error_info["operation_params"] = safe_params
+            
+            # 記錄到日誌
+            logger.error("=" * 80)
+            logger.error(f"❌ 詳細錯誤信息: {context}")
+            logger.error("=" * 80)
+            logger.error(json.dumps(error_info, indent=2, ensure_ascii=False))
+            logger.error("=" * 80)
+            
+        except Exception as log_error:
+            # 如果日誌記錄本身失敗，使用簡單方式
+            logger.error(f"日誌記錄失敗: {log_error}")
+            logger.error(f"原始錯誤: {error}")
+
     def _load_config(self) -> Dict:
         """載入配置"""
         try:
@@ -102,6 +159,11 @@ class MainProcessor:
                 self._save_config(DEFAULT_CONFIG)
                 return DEFAULT_CONFIG.copy()
         except Exception as e:
+            self._log_error_details(
+                e, 
+                "配置文件載入失敗",
+                {"config_path": self.config_path}
+            )
             logger.error(f"載入配置失敗: {e}")
             print("⚠️ 使用預設配置")
             return DEFAULT_CONFIG.copy()
@@ -113,6 +175,11 @@ class MainProcessor:
                 json.dump(config, f, ensure_ascii=False, indent=2)
             print(f"💾 配置已保存到: {self.config_path}")
         except Exception as e:
+            self._log_error_details(
+                e, 
+                "配置文件保存失敗",
+                {"config_path": self.config_path}
+            )
             logger.error(f"保存配置失敗: {e}")
     
     def _initialize_processors(self):
@@ -124,9 +191,23 @@ class MainProcessor:
         if enabled_features.get("pdf_to_markdown", False):
             try:
                 print("📄 初始化 PDF 轉 Markdown 處理器...")
-                self.processors["pdf_to_markdown"] = MarkerPDFProcessor()
-                print("✅ PDF 處理器就緒")
+                
+                # 檢查是否啟用 LLM 圖表轉換功能
+                if enabled_features.get("llm_chart_conversion", False):
+                    print("🤖 啟用 GEMINI 圖表轉換 - 使用增強版處理器")
+                    self.processors["pdf_to_markdown"] = EnhancedPDFProcessor(self.config)
+                    print("✅ 增強版 PDF 處理器就緒")
+                else:
+                    print("📄 使用標準 PDF 處理器")
+                    self.processors["pdf_to_markdown"] = MarkerPDFProcessor()
+                    print("✅ 標準 PDF 處理器就緒")
+                    
             except Exception as e:
+                self._log_error_details(
+                    e, 
+                    "PDF 處理器初始化失敗",
+                    {"llm_enabled": enabled_features.get("llm_chart_conversion", False)}
+                )
                 logger.error(f"PDF 處理器初始化失敗: {e}")
                 print("❌ PDF 處理器初始化失敗，將跳過此功能")
                 enabled_features["pdf_to_markdown"] = False
@@ -139,6 +220,11 @@ class MainProcessor:
                 self.processors["simplified_to_traditional"] = SimplifiedToTraditionalConverter(config=s2t_config)
                 print("✅ 簡繁轉換器就緒")
             except Exception as e:
+                self._log_error_details(
+                    e, 
+                    "簡繁轉換器初始化失敗",
+                    {"s2t_config": s2t_config if 's2t_config' in locals() else None}
+                )
                 logger.error(f"簡繁轉換器初始化失敗: {e}")
                 print("❌ 簡繁轉換器初始化失敗，將跳過此功能")
                 enabled_features["simplified_to_traditional"] = False
@@ -150,6 +236,11 @@ class MainProcessor:
                 self.processors["space_cleaning"] = SpaceCleaner()
                 print("✅ 空格清除器就緒")
             except Exception as e:
+                self._log_error_details(
+                    e, 
+                    "空格清除器初始化失敗",
+                    {}
+                )
                 logger.error(f"空格清除器初始化失敗: {e}")
                 print("❌ 空格清除器初始化失敗，將跳過此功能")
                 enabled_features["space_cleaning"] = False
@@ -182,30 +273,96 @@ class MainProcessor:
         print("📄 步驟 1: PDF 轉 Markdown")
         print("=" * 80)
         
-        # 臨時修改 PDF 處理器的輸入輸出目錄
         processor = self.processors["pdf_to_markdown"]
         
-        # 備份原始配置
-        original_input = processor.INPUT_DIR if hasattr(processor, 'INPUT_DIR') else None
-        original_output = processor.OUTPUT_DIR if hasattr(processor, 'OUTPUT_DIR') else None
-        
-        # 設定新的輸入輸出目錄
-        from pdf_to_markdown_processor import INPUT_DIR as PDF_INPUT_DIR, OUTPUT_DIR as PDF_OUTPUT_DIR
-        import pdf_to_markdown_processor
-        pdf_to_markdown_processor.INPUT_DIR = input_dir
-        pdf_to_markdown_processor.OUTPUT_DIR = output_dir
-        
-        try:
-            results = processor.process_all_pdfs()
-        finally:
-            # 恢復原始配置
-            if original_input:
-                pdf_to_markdown_processor.INPUT_DIR = original_input
-            if original_output:
-                pdf_to_markdown_processor.OUTPUT_DIR = original_output
+        # 檢查處理器類型並調用相應的方法
+        if isinstance(processor, EnhancedPDFProcessor):
+            # 增強版處理器 - 直接處理輸入目錄中的PDF文件
+            print("🚀 使用增強版處理器（含 GEMINI 圖表轉換）")
+            results = self._process_with_enhanced_processor(processor, input_dir, output_dir)
+        else:
+            # 標準處理器 - 使用原有邏輯
+            print("📄 使用標準處理器")
+            
+            # 備份原始配置
+            original_input = processor.INPUT_DIR if hasattr(processor, 'INPUT_DIR') else None
+            original_output = processor.OUTPUT_DIR if hasattr(processor, 'OUTPUT_DIR') else None
+            
+            # 設定新的輸入輸出目錄
+            from pdf_to_markdown_processor import INPUT_DIR as PDF_INPUT_DIR, OUTPUT_DIR as PDF_OUTPUT_DIR
+            import pdf_to_markdown_processor
+            pdf_to_markdown_processor.INPUT_DIR = input_dir
+            pdf_to_markdown_processor.OUTPUT_DIR = output_dir
+            
+            try:
+                results = processor.process_all_pdfs()
+            finally:
+                # 恢復原始配置
+                if original_input:
+                    pdf_to_markdown_processor.INPUT_DIR = original_input
+                if original_output:
+                    pdf_to_markdown_processor.OUTPUT_DIR = original_output
         
         print(f"✅ PDF 轉換完成: {results['success']} 個文件")
         return results
+    
+    def _process_with_enhanced_processor(self, processor: EnhancedPDFProcessor, 
+                                       input_dir: Path, output_dir: Path) -> Dict:
+        """使用增強版處理器處理PDF文件"""
+        try:
+            # 掃描輸入目錄中的PDF文件
+            pdf_files = []
+            for file_path in input_dir.rglob("*"):
+                if file_path.is_file() and file_path.suffix.lower() == '.pdf':
+                    pdf_files.append(file_path)
+            
+            if not pdf_files:
+                return {"total": 0, "success": 0, "failed": 0}
+            
+            # 處理統計
+            results = {"total": len(pdf_files), "success": 0, "failed": 0}
+            failed_files = []
+            
+            print(f"📊 找到 {len(pdf_files)} 個 PDF 文件進行增強處理")
+            
+            # 逐個處理PDF文件
+            for pdf_path in tqdm(pdf_files, desc="增強處理 PDF", unit="文件"):
+                try:
+                    # 使用增強版處理器處理單個PDF
+                    success, markdown_content, metadata = processor.process_single_pdf(pdf_path)
+                    
+                    if success and markdown_content:
+                        # 儲存增強處理結果
+                        if processor.save_enhanced_output(pdf_path, markdown_content, metadata, output_dir):
+                            results["success"] += 1
+                        else:
+                            results["failed"] += 1
+                            failed_files.append(pdf_path.name)
+                    else:
+                        results["failed"] += 1
+                        failed_files.append(pdf_path.name)
+                        
+                    # 清理 GPU 記憶體
+                    if hasattr(processor, 'device') and processor.device == "cuda":
+                        import torch
+                        torch.cuda.empty_cache()
+                        
+                except Exception as e:
+                    logger.error(f"增強處理文件失敗 {pdf_path}: {e}")
+                    results["failed"] += 1
+                    failed_files.append(pdf_path.name)
+            
+            # 輸出失敗文件信息
+            if failed_files:
+                print(f"\n❌ 失敗文件:")
+                for file_name in failed_files:
+                    print(f"  - {file_name}")
+            
+            return results
+            
+        except Exception as e:
+            logger.error(f"增強版處理器執行失敗: {e}")
+            return {"total": 0, "success": 0, "failed": 0}
     
     def _process_simplified_to_traditional(self, input_dir: Path, output_dir: Path) -> Dict:
         """執行簡體轉繁體"""
@@ -346,7 +503,8 @@ class MainProcessor:
             feature_name = {
                 "pdf_to_markdown": "PDF 轉 Markdown",
                 "simplified_to_traditional": "簡體轉繁體",
-                "space_cleaning": "空格清除"
+                "space_cleaning": "空格清除",
+                "llm_chart_conversion": "LLM 圖表轉文字"
             }.get(feature, feature)
             print(f"   {status} {feature_name}")
         
@@ -359,6 +517,14 @@ class MainProcessor:
             s2t_config = self.config.get("s2t_converter", {}).get("config", "s2t")
             print(f"   🈶 簡繁轉換模式: {s2t_config}")
         
+        if enabled_features.get("llm_chart_conversion"):
+            llm_config = self.config.get("llm_chart_processor", {})
+            enabled_types = llm_config.get("enabled_block_types", [])
+            model = llm_config.get("model", "gemini-2.0-flash")
+            print(f"   🤖 LLM 模型: {model}")
+            print(f"   📊 處理類型: {', '.join(enabled_types)}")
+            print(f"   🔑 需要 GOOGLE_API_KEY 環境變數")
+        
         print("=" * 60)
     
     def edit_config(self):
@@ -369,11 +535,12 @@ class MainProcessor:
         enabled_features = self.config.get("enabled_features", {})
         
         # 編輯功能開關
-        for feature in ["pdf_to_markdown", "simplified_to_traditional", "space_cleaning"]:
+        for feature in ["pdf_to_markdown", "simplified_to_traditional", "space_cleaning", "llm_chart_conversion"]:
             feature_name = {
                 "pdf_to_markdown": "PDF 轉 Markdown",
                 "simplified_to_traditional": "簡體轉繁體",
-                "space_cleaning": "空格清除"
+                "space_cleaning": "空格清除",
+                "llm_chart_conversion": "LLM 圖表轉文字"
             }.get(feature, feature)
             
             current = enabled_features.get(feature, False)
@@ -399,10 +566,54 @@ class MainProcessor:
                     self.config["s2t_converter"] = {}
                 self.config["s2t_converter"]["config"] = response
         
+        # 編輯 LLM 圖表轉換配置
+        if enabled_features.get("llm_chart_conversion"):
+            print(f"\n🤖 LLM 圖表轉換配置:")
+            
+            # 配置處理的區塊類型
+            current_types = self.config.get("llm_chart_processor", {}).get("enabled_block_types", ["Table", "Figure", "List"])
+            print(f"當前處理類型: {', '.join(current_types)}")
+            print("可選類型: Table, Figure, List, Chart")
+            
+            new_types_input = input("輸入要處理的類型（逗號分隔，回車保持）: ").strip()
+            if new_types_input:
+                new_types = [t.strip() for t in new_types_input.split(',') if t.strip()]
+                valid_types = ["Table", "Figure", "List", "Chart"]
+                filtered_types = [t for t in new_types if t in valid_types]
+                
+                if filtered_types:
+                    if "llm_chart_processor" not in self.config:
+                        self.config["llm_chart_processor"] = {}
+                    self.config["llm_chart_processor"]["enabled_block_types"] = filtered_types
+                    print(f"✅ 已設定處理類型: {', '.join(filtered_types)}")
+                else:
+                    print("⚠️ 無效的類型設定，保持原設定")
+            
+            # 配置模型參數
+            current_model = self.config.get("llm_chart_processor", {}).get("model", "gemini-2.0-flash")
+            response = input(f"GEMINI 模型 (當前: {current_model}) [回車保持]: ").strip()
+            if response:
+                if "llm_chart_processor" not in self.config:
+                    self.config["llm_chart_processor"] = {}
+                self.config["llm_chart_processor"]["model"] = response
+            
+            # 提醒設定API金鑰
+            print("\n🔑 重要提醒:")
+            print("   請確保在 .env 文件中設定 GOOGLE_API_KEY")
+            print("   或在環境變數中設定此金鑰")
+        
         # 保存配置
         self.config["enabled_features"] = enabled_features
         self._save_config(self.config)
         print("\n✅ 配置已更新!")
+        
+        # 如果啟用了 LLM 功能，給出額外提示
+        if enabled_features.get("llm_chart_conversion"):
+            print("\n📋 LLM 圖表轉換使用說明:")
+            print("   - 此功能會將 PDF 中的表格、圖表轉換為純文字描述")
+            print("   - 需要 GOOGLE_API_KEY 才能正常工作")
+            print("   - 處理時間會比標準模式更長")
+            print("   - 輸出文件會有 '_enhanced.md' 後綴")
 
 def main():
     """主函數"""

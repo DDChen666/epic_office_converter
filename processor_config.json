@@ -2,7 +2,8 @@
   "enabled_features": {
     "pdf_to_markdown": true,
     "simplified_to_traditional": true,
-    "space_cleaning": true
+    "space_cleaning": true,
+    "llm_chart_conversion": true
   },
   "pdf_processor": {
     "input_extensions": [
@@ -13,6 +14,13 @@
       "json",
       "pdf_copy"
     ]
+  },
+  "llm_chart_processor": {
+    "enabled_block_types": ["Table", "Figure", "Picture", "Chart"],
+    "model": "gemini-2.5-flash",
+    "max_output_tokens": 3000,
+    "temperature": 0.3,
+    "prompt_template": "請詳細描述這張圖片中的內容，包括所有文字、數據、結構等信息。如果是表格，請按行列順序完整轉錄所有內容。如果是圖表，請描述圖表類型、數據趨勢、標籤等。如果有不可辨識的區域，請誠實說明。請用中文回應，輸出格式要求：內容緊湊連續，不要出現空行，每一行都要包含有效資訊。"
   },
   "s2t_converter": {
     "config": "s2t",

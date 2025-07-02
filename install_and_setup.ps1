@@ -1,8 +1,10 @@
 # PDF Processor Installation Script
 # Based on marker - GPU accelerated PDF conversion
+# v2.1 - 包含 LLM 圖表轉換功能
 
 Write-Host "==================================================" -ForegroundColor Green
 Write-Host "PDF to Markdown Processor - Installation Script" -ForegroundColor Green
+Write-Host "v2.1 - 含 LLM 圖表轉換功能" -ForegroundColor Green
 Write-Host "Based on marker: https://github.com/datalab-to/marker" -ForegroundColor Green
 Write-Host "==================================================" -ForegroundColor Green
 
@@ -37,31 +39,92 @@ python -m pip install --upgrade pip
 
 # Install PyTorch CUDA version
 Write-Host "`nInstalling PyTorch CUDA version..." -ForegroundColor Yellow
-python -m pip install torch torchvision torchaudio --index-url https://download.pytorch.org/whl/cu118
+python -m pip install torch==2.4.1+cu118 torchvision torchaudio==2.4.1+cu118 --index-url https://download.pytorch.org/whl/cu118
 
-# Install base dependencies
-Write-Host "`nInstalling base dependencies..." -ForegroundColor Yellow
-python -m pip install -r requirements.txt
+# Install core dependencies
+Write-Host "`nInstalling core dependencies..." -ForegroundColor Yellow
+python -m pip install numpy==1.24.4 pandas openpyxl beautifulsoup4 tqdm requests
+
+# Install PDF processing dependencies
+Write-Host "`nInstalling PDF processing dependencies..." -ForegroundColor Yellow
+python -m pip install PyMuPDF>=1.23.29
+
+# Install LLM and image processing dependencies
+Write-Host "`nInstalling LLM and image processing dependencies..." -ForegroundColor Yellow
+python -m pip install google-genai python-dotenv Pillow>=10.0.0
+
+# Install Chinese conversion dependencies
+Write-Host "`nInstalling Chinese conversion dependencies..." -ForegroundColor Yellow
+python -m pip install opencc-python-reimplemented
 
 # Install marker
 Write-Host "`nInstalling marker..." -ForegroundColor Yellow
 python -m pip install git+https://github.com/datalab-to/marker.git
 
+# Create .env template if not exists
+if (-not (Test-Path ".env")) {
+    Write-Host "`nCreating .env template..." -ForegroundColor Yellow
+    Copy-Item "config_template.env" ".env"
+    Write-Host "Please edit .env file to add your GOOGLE_API_KEY for LLM features" -ForegroundColor Yellow
+}
+
 # Check installation
 Write-Host "`nChecking installation..." -ForegroundColor Yellow
 python -c @"
-import torch
-print(f'PyTorch version: {torch.__version__}')
-print(f'CUDA available: {torch.cuda.is_available()}')
-if torch.cuda.is_available():
-    print(f'GPU: {torch.cuda.get_device_name(0)}')
+import sys
+print(f'Python version: {sys.version}')
 
+# Check PyTorch
+try:
+    import torch
+    print(f'PyTorch version: {torch.__version__}')
+    print(f'CUDA available: {torch.cuda.is_available()}')
+    if torch.cuda.is_available():
+        print(f'GPU: {torch.cuda.get_device_name(0)}')
+        print(f'GPU Memory: {torch.cuda.get_device_properties(0).total_memory / 1024**3:.2f} GB')
+except ImportError as e:
+    print(f'PyTorch installation failed: {e}')
+
+# Check marker
 try:
     import marker
-    print('marker installed successfully')
+    print('✅ marker installed successfully')
 except ImportError as e:
-    print(f'marker installation failed: {e}')
+    print(f'❌ marker installation failed: {e}')
+
+# Check GEMINI
+try:
+    from google import genai
+    print('✅ google-genai installed successfully')
+except ImportError as e:
+    print(f'❌ google-genai installation failed: {e}')
+
+# Check other dependencies
+try:
+    import opencc
+    print('✅ opencc-python-reimplemented installed successfully')
+except ImportError as e:
+    print(f'❌ opencc installation failed: {e}')
+
+try:
+    import fitz
+    print('✅ PyMuPDF installed successfully')
+except ImportError as e:
+    print(f'❌ PyMuPDF installation failed: {e}')
+
+try:
+    from PIL import Image
+    print('✅ Pillow installed successfully')
+except ImportError as e:
+    print(f'❌ Pillow installation failed: {e}')
 "@
 
-Write-Host "`nInstallation completed!" -ForegroundColor Green
-Write-Host "Now you can run: python pdf_to_markdown_processor.py" -ForegroundColor Green 
+Write-Host "`n==================================================" -ForegroundColor Green
+Write-Host "Installation completed!" -ForegroundColor Green
+Write-Host "==================================================" -ForegroundColor Green
+Write-Host "Quick Start:" -ForegroundColor Yellow
+Write-Host "1. Edit .env file to add GOOGLE_API_KEY (for LLM features)" -ForegroundColor White
+Write-Host "2. Run: python main_processor.py --edit-config" -ForegroundColor White
+Write-Host "3. Enable LLM chart conversion if needed" -ForegroundColor White
+Write-Host "4. Run: python main_processor.py" -ForegroundColor White
+Write-Host "==================================================" -ForegroundColor Green 

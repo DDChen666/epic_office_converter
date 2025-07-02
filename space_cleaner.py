@@ -10,9 +10,11 @@ import os
 import sys
 import re
 from pathlib import Path
-from typing import List, Optional, Union, Tuple
+from typing import List, Optional, Union, Tuple, Dict, Set
 import logging
+import traceback  # 添加traceback支持
 from datetime import datetime
+import json
 
 # Windows 編碼修正
 if os.name == "nt":
@@ -27,12 +29,16 @@ INPUT_DIR = Path("(繁體)繁體文件輸出")  # 從繁體轉換輸出目錄讀
 OUTPUT_DIR = Path("(清理)清理完成輸出")
 SUPPORTED_EXTENSIONS = {'.md', '.txt', '.json'}
 
+# 創建logs目錄
+logs_dir = Path("logs")
+logs_dir.mkdir(exist_ok=True)
+
 # 日誌設定
 logging.basicConfig(
     level=logging.INFO,
     format='%(asctime)s - %(levelname)s - %(message)s',
     handlers=[
-        logging.FileHandler('space_cleaning.log', encoding='utf-8'),
+        logging.FileHandler(Path("logs") / 'space_cleaning.log', encoding='utf-8'),
         logging.StreamHandler()
     ]
 )
@@ -41,8 +47,15 @@ logger = logging.getLogger(__name__)
 class SpaceCleaner:
     """智能空格清除器 - 只清除字符間空格，保留所有格式"""
     
-    def __init__(self):
-        """初始化空格清除器"""
+    def __init__(self, preserve_formats: Optional[List[str]] = None):
+        """
+        初始化空格清除器
+        
+        Args:
+            preserve_formats: 要保護的格式類型列表
+        """
+        self.preserve_formats = preserve_formats or ["code_blocks", "tables", "headers", "lists"]
+        self.protected_regions = []
         self.patterns = self._create_cleaning_patterns()
         self._initialize_cleaner()
     
@@ -353,6 +366,50 @@ class SpaceCleaner:
         print("=" * 60)
         
         return results
+
+    def _log_error_details(self, error: Exception, context: str = "", 
+                          operation_params: Dict = None) -> None:
+        """
+        記錄詳細的錯誤信息到日誌
+        
+        Args:
+            error: 異常對象
+            context: 錯誤上下文描述
+            operation_params: 操作參數
+        """
+        try:
+            # 基本錯誤信息
+            error_info = {
+                "timestamp": datetime.now().isoformat(),
+                "context": context,
+                "error_type": type(error).__name__,
+                "error_message": str(error),
+                "traceback": traceback.format_exc()
+            }
+            
+            # 添加操作參數（移除敏感信息）
+            if operation_params:
+                safe_params = operation_params.copy()
+                # 隱藏文件路徑等敏感信息
+                for key in ["file_path", "input_file", "output_file"]:
+                    if key in safe_params and isinstance(safe_params[key], Path):
+                        safe_params[key] = str(safe_params[key]).replace(str(Path.home()), "~")
+                # 限制文本內容長度
+                if "content" in safe_params and len(str(safe_params["content"])) > 200:
+                    safe_params["content"] = str(safe_params["content"])[:200] + "...[截斷]"
+                error_info["operation_params"] = safe_params
+            
+            # 記錄到日誌
+            logger.error("=" * 80)
+            logger.error(f"❌ 詳細錯誤信息: {context}")
+            logger.error("=" * 80)
+            logger.error(json.dumps(error_info, indent=2, ensure_ascii=False))
+            logger.error("=" * 80)
+            
+        except Exception as log_error:
+            # 如果日誌記錄本身失敗，使用簡單方式
+            logger.error(f"日誌記錄失敗: {log_error}")
+            logger.error(f"原始錯誤: {error}")
 
 def main():
     """主函數"""

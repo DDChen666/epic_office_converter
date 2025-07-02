@@ -80,4 +80,125 @@ opencv-contrib-python
 
 # 可選：GPU加速（如果有CUDA）
 # torch==2.0.1+cu118
-# torchvision==0.15.2+cu118 
+# torchvision==0.15.2+cu118
+
+# === AI/深度學習核心框架 ===
+# PyTorch CUDA 版本 - 支援 GPU 加速
+torch==2.4.1+cu118
+torchaudio==2.4.1+cu118
+torchvision==0.19.1+cu118
+# 安裝指令: pip install torch==2.4.1+cu118 torchaudio==2.4.1+cu118 torchvision==0.19.1+cu118 --index-url https://download.pytorch.org/whl/cu118
+
+# === Marker PDF 轉換器 ===
+# 從 GitHub 安裝最新版本
+# 安裝指令: pip install git+https://github.com/datalab-to/marker.git
+
+# === 核心科學計算 ===
+numpy==1.24.4
+scipy>=1.10.0
+
+# === 表格處理與 Excel 輸出 ===
+pandas>=2.0.0
+openpyxl>=3.1.0
+xlsxwriter>=3.1.0  # 替代 Excel 引擎
+beautifulsoup4>=4.12.0  # HTML 表格解析
+
+# === 圖片處理 ===
+Pillow>=10.0.0
+opencv-python>=4.8.0
+scikit-image>=0.21.0
+
+# === PDF 處理 ===
+PyMuPDF>=1.23.0  # fitz
+pdfplumber>=0.10.0
+
+# === OCR 與文字處理 ===
+# tesseract 和 pytesseract 用於 OCR
+pytesseract>=3.10.0
+easyocr>=1.7.0
+
+# === 自然語言處理 ===
+opencc-python-reimplemented>=0.1.7  # 簡繁轉換
+jieba>=0.42.1  # 中文分詞
+regex>=2023.0.0  # 正則表達式增強版
+
+# === 機器學習模型 ===
+transformers>=4.36.0
+tokenizers>=0.15.0
+datasets>=2.14.0
+accelerate>=0.25.0
+
+# === 進度顯示與日誌 ===
+tqdm>=4.64.0
+rich>=13.0.0  # 美觀的終端輸出
+colorama>=0.4.6  # Windows 顏色支援
+
+# === 網路請求與 API ===
+requests>=2.27.1
+httpx>=0.25.0
+
+# === 配置管理 ===
+python-dotenv>=1.0.0
+pydantic>=2.0.0
+omegaconf>=2.3.0
+
+# === 文件 I/O 與格式轉換 ===
+lxml>=4.9.0  # XML/HTML 解析
+markdown>=3.5.0
+python-magic>=0.4.27  # 文件類型檢測
+
+# === 系統工具 ===
+psutil>=5.9.0  # 系統資源監控
+pathlib2>=2.3.7  # 路徑處理增強
+
+# === 開發工具 (可選) ===
+jupyter>=1.0.0
+notebook>=6.5.0
+ipywidgets>=8.0.0
+
+# === GPU 記憶體管理 ===
+GPUtil>=1.4.0  # GPU 使用率監控
+
+# === 可選增強依賴 ===
+# Google API 支援 (用於 LLM 增強)
+google-generativeai>=0.3.0
+
+# ===  安裝說明 ===
+# 1. 首先安裝 PyTorch CUDA 版本:
+#    pip install torch==2.4.1+cu118 torchaudio==2.4.1+cu118 torchvision==0.19.1+cu118 --index-url https://download.pytorch.org/whl/cu118
+#
+# 2. 安裝 marker:
+#    pip install git+https://github.com/datalab-to/marker.git
+#
+# 3. 安裝其他依賴:
+#    pip install -r requirements.txt
+#
+# 4. 系統依賴 (Windows):
+#    需要安裝 Tesseract OCR: https://github.com/UB-Mannheim/tesseract/wiki
+#
+# 5. 環境配置:
+#    創建 .env 文件並配置 API 密鑰 
+
+# 核心框架
+torch==2.4.1+cu118
+torchaudio==2.4.1+cu118
+numpy==1.24.4
+
+# PDF 處理和 OCR
+git+https://github.com/datalab-to/marker.git
+PyMuPDF==1.23.29
+
+# GEMINI API 和圖像處理
+google-genai
+python-dotenv
+Pillow>=10.0.0
+
+# 簡繁轉換
+opencc-python-reimplemented
+
+# 其他依賴
+pandas>=2.0.0
+openpyxl>=3.1.0
+beautifulsoup4>=4.12.0
+tqdm>=4.64.0
+requests>=2.27.1 

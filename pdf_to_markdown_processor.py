@@ -11,9 +11,11 @@ import sys
 import hashlib
 import shutil
 from pathlib import Path
-from typing import List, Tuple, Optional
+from typing import List, Tuple, Optional, Dict, Any
 import logging
+import traceback  # 添加traceback支持
 from datetime import datetime
+import json
 
 # === Windows 編碼修正 ===
 # PowerShell 預設編碼為 cp950，輸出中文/Emoji 可能導致 UnicodeEncodeError
@@ -34,7 +36,6 @@ try:
     from marker.converters.pdf import PdfConverter
     from marker.models import create_model_dict
     from tqdm import tqdm
-    import json
 except ImportError as e:
     print(f"❌ 依賴套件導入失敗: {e}")
     print("請先安裝依賴:")
@@ -47,12 +48,16 @@ INPUT_DIR = Path("(測試)測試文件輸入")
 OUTPUT_DIR = Path("(測試)測試文件輸出")
 SUPPORTED_EXTENSIONS = {'.pdf'}
 
+# 創建logs目錄
+logs_dir = Path("logs")
+logs_dir.mkdir(exist_ok=True)
+
 # 設定日誌
 logging.basicConfig(
     level=logging.INFO,
     format='%(asctime)s - %(levelname)s - %(message)s',
     handlers=[
-        logging.FileHandler('pdf_processing.log', encoding='utf-8'),
+        logging.FileHandler(Path("logs") / 'pdf_processing.log', encoding='utf-8'),
         logging.StreamHandler()
     ]
 )
@@ -280,6 +285,46 @@ class MarkerPDFProcessor:
         print("=" * 60)
         
         return results
+
+    def _log_error_details(self, error: Exception, context: str = "", 
+                          operation_params: Dict = None) -> None:
+        """
+        記錄詳細的錯誤信息到日誌
+        
+        Args:
+            error: 異常對象
+            context: 錯誤上下文描述
+            operation_params: 操作參數
+        """
+        try:
+            # 基本錯誤信息
+            error_info = {
+                "timestamp": datetime.now().isoformat(),
+                "context": context,
+                "error_type": type(error).__name__,
+                "error_message": str(error),
+                "traceback": traceback.format_exc()
+            }
+            
+            # 添加操作參數（移除敏感信息）
+            if operation_params:
+                safe_params = operation_params.copy()
+                # 隱藏文件路徑等敏感信息
+                if "pdf_path" in safe_params:
+                    safe_params["pdf_path"] = str(safe_params["pdf_path"]).replace(str(Path.home()), "~")
+                error_info["operation_params"] = safe_params
+            
+            # 記錄到日誌
+            logger.error("=" * 80)
+            logger.error(f"❌ 詳細錯誤信息: {context}")
+            logger.error("=" * 80)
+            logger.error(json.dumps(error_info, indent=2, ensure_ascii=False))
+            logger.error("=" * 80)
+            
+        except Exception as log_error:
+            # 如果日誌記錄本身失敗，使用簡單方式
+            logger.error(f"日誌記錄失敗: {log_error}")
+            logger.error(f"原始錯誤: {error}")
 
 def main():
     """主函數"""

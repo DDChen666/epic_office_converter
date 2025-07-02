@@ -2,17 +2,19 @@
 # -*- coding: utf-8 -*-
 """
 簡體轉繁體轉換器
-基於 OpenCC 引擎，支援高精度中文簡繁轉換
-可獨立運行或作為模塊調用
+支援多種地區配置: 簡體 -> 繁體(台灣/香港/傳統)
+基於 OpenCC 庫實現
 """
 
 import os
 import sys
 import re
 from pathlib import Path
-from typing import List, Optional, Union
+from typing import List, Optional, Union, Dict
 import logging
+import traceback  # 添加traceback支持
 from datetime import datetime
+import json
 
 # Windows 編碼修正
 if os.name == "nt":
@@ -34,12 +36,16 @@ INPUT_DIR = Path("(測試)測試文件輸出")  # 從 markdown 輸出目錄讀�
 OUTPUT_DIR = Path("(繁體)繁體文件輸出")
 SUPPORTED_EXTENSIONS = {'.md', '.txt', '.json'}
 
+# 創建logs目錄
+logs_dir = Path("logs")
+logs_dir.mkdir(exist_ok=True)
+
 # 日誌設定
 logging.basicConfig(
     level=logging.INFO,
     format='%(asctime)s - %(levelname)s - %(message)s',
     handlers=[
-        logging.FileHandler('s2t_conversion.log', encoding='utf-8'),
+        logging.FileHandler(Path("logs") / 's2t_conversion.log', encoding='utf-8'),
         logging.StreamHandler()
     ]
 )
@@ -48,16 +54,12 @@ logger = logging.getLogger(__name__)
 class SimplifiedToTraditionalConverter:
     """簡體轉繁體轉換器"""
     
-    def __init__(self, config: str = 's2t'):
+    def __init__(self, config: str = "s2t"):
         """
         初始化轉換器
         
         Args:
-            config: OpenCC 配置
-                - 's2t': 簡體到繁體
-                - 's2tw': 簡體到台灣正體
-                - 's2hk': 簡體到香港繁體
-                - 's2twp': 簡體到台灣正體（包含慣用詞）
+            config: 轉換配置 ('s2t', 's2tw', 's2hk', 's2twp')
         """
         self.config = config
         self.converter = None
@@ -78,6 +80,47 @@ class SimplifiedToTraditionalConverter:
         except Exception as e:
             logger.error(f"轉換器初始化失敗: {e}")
             raise
+    
+    def _log_error_details(self, error: Exception, context: str = "", 
+                          operation_params: Dict = None) -> None:
+        """
+        記錄詳細的錯誤信息到日誌
+        
+        Args:
+            error: 異常對象
+            context: 錯誤上下文描述
+            operation_params: 操作參數
+        """
+        try:
+            # 基本錯誤信息
+            error_info = {
+                "timestamp": datetime.now().isoformat(),
+                "context": context,
+                "error_type": type(error).__name__,
+                "error_message": str(error),
+                "traceback": traceback.format_exc()
+            }
+            
+            # 添加操作參數（移除敏感信息）
+            if operation_params:
+                safe_params = operation_params.copy()
+                # 隱藏文件路徑等敏感信息
+                for key in ["file_path", "input_file", "output_file"]:
+                    if key in safe_params and isinstance(safe_params[key], Path):
+                        safe_params[key] = str(safe_params[key]).replace(str(Path.home()), "~")
+                error_info["operation_params"] = safe_params
+            
+            # 記錄到日誌
+            logger.error("=" * 80)
+            logger.error(f"❌ 詳細錯誤信息: {context}")
+            logger.error("=" * 80)
+            logger.error(json.dumps(error_info, indent=2, ensure_ascii=False))
+            logger.error("=" * 80)
+            
+        except Exception as log_error:
+            # 如果日誌記錄本身失敗，使用簡單方式
+            logger.error(f"日誌記錄失敗: {log_error}")
+            logger.error(f"原始錯誤: {error}")
     
     def convert_text(self, text: str) -> str:
         """
