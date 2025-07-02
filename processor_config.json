@@ -1,0 +1,43 @@
+{
+  "enabled_features": {
+    "pdf_to_markdown": true,
+    "simplified_to_traditional": true,
+    "space_cleaning": true
+  },
+  "pdf_processor": {
+    "input_extensions": [
+      ".pdf"
+    ],
+    "output_formats": [
+      "markdown",
+      "json",
+      "pdf_copy"
+    ]
+  },
+  "s2t_converter": {
+    "config": "s2t",
+    "input_extensions": [
+      ".md",
+      ".txt",
+      ".json"
+    ]
+  },
+  "space_cleaner": {
+    "input_extensions": [
+      ".md",
+      ".txt",
+      ".json"
+    ],
+    "preserve_formats": [
+      "code_blocks",
+      "tables",
+      "headers",
+      "lists"
+    ]
+  },
+  "processing_order": [
+    "pdf_to_markdown",
+    "simplified_to_traditional",
+    "space_cleaning"
+  ]
+}

@@ -1,0 +1,151 @@
+# 🚀 統一文檔處理系統 - Git 忽略配置
+
+# === Python 相關 ===
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+MANIFEST
+
+# === 虛擬環境 ===
+.env
+.venv
+env/
+venv/
+ENV/
+env.bak/
+venv.bak/
+
+# === IDE 與編輯器 ===
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+
+# === 日誌文件 ===
+*.log
+logs/
+.cache/
+
+# === AI 模型與緩存 ===
+# marker 模型緩存
+.marker/
+models/
+checkpoints/
+cache/
+
+# torch 緩存
+.torch/
+
+# huggingface 緩存
+.huggingface/
+
+# === 大型文件 ===
+*.pt
+*.pth
+*.bin
+*.safetensors
+*.onnx
+*.h5
+
+# === 臨時和測試文件 ===
+temp/
+tmp/
+test_output/
+debug/
+
+# === 處理結果文件 ===
+# 注意：保留示例文件，但排除大量處理結果
+*.pdf
+# 僅保留配置和代碼，排除處理輸出
+輸出/*.md
+輸出/*.json
+輸出/step_*/
+
+# === 環境配置 ===
+config.env
+.env.local
+.env.production
+
+# === Windows 特定 ===
+*.exe
+*.msi
+*.lnk
+
+# === 備份文件 ===
+*.bak
+*.backup
+*.old
+*~
+
+# === 壓縮文件 ===
+*.zip
+*.rar
+*.7z
+*.tar.gz
+
+# === 文檔生成 ===
+site/
+docs/_build/
+
+# === 資料庫 ===
+*.db
+*.sqlite
+*.sqlite3
+
+# === 特定於專案的忽略 ===
+# 保留目錄結構但忽略內容
+輸入/*
+!輸入/.gitkeep
+輸出/*
+!輸出/.gitkeep
+
+# 配置模板保留，但忽略實際配置
+config.json
+local_config.json
+
+# 測試輸出
+test_results/
+benchmark_results/
+
+# === 敏感信息 ===
+# API 密鑰和憑證
+*.key
+*.pem
+*.cert
+credentials.json
+secrets.json
+
+# === 系統文件 ===
+# Windows
+desktop.ini
+$RECYCLE.BIN/
+
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+
+# Linux
+.fuse_hidden*
+.directory
+.Trash-* 

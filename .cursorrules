@@ -1,0 +1,74 @@
+# === 文件預處理專案 - 基於 Marker PDF 轉換 ===
+
+## 📋 專案概述
+- **技術棧**: marker (GitHub: datalab-to/marker)
+- **主要功能**: PDF 轉 Markdown + JSON
+- **核心要求**: GPU 加速 + 高精度轉換
+
+## 🚀 開發規範
+
+### 程式碼風格
+- 使用中文註解和變數名稱
+- 遵循 PEP 8 風格指南
+- 函數和類別使用英文命名
+- 確保所有 AI 模型在 GPU 上運行
+
+### GPU/CUDA 配置 (強制)
+```python
+import os
+os.environ["CUDA_VISIBLE_DEVICES"] = "0"  # 必須在 import 前設定
+
+import torch
+device = "cuda" if torch.cuda.is_available() else "cpu"
+print(f"使用設備: {device}")
+```
+
+### 文件結構
+- 輸入: `(測試)測試文件輸入/` - PDF 文件
+- 輸出: `(測試)測試文件輸出/` - Markdown + 原始 PDF
+- 配置: `.env` - API 密鑰等敏感信息
+
+### 依賴管理
+- 使用 `requirements.txt` 管理依賴
+- marker 從 GitHub 安裝: `git+https://github.com/datalab-to/marker.git`
+- 確保 PyTorch CUDA 版本正確
+
+### 錯誤處理
+- 實作完整的錯誤處理和日誌
+- GPU 不可用時自動 fallback 到 CPU
+- 文件處理失敗時提供清晰錯誤信息
+
+## 🎯 特定需求
+
+### marker 配置
+- 使用 GPU 加速
+- 啟用高品質模式
+- 可選 LLM 增強 (需 GOOGLE_API_KEY)
+- 輸出格式: Markdown + JSON
+
+### 文件命名規則
+- 輸出文件格式: `{hash}_{原始檔名}.md`
+- 保留原始 PDF 副本
+- 自動生成唯一檔案 ID
+
+## ⚠️ 重要注意事項
+
+### 效能最佳化
+- 批次處理多個 PDF
+- GPU 記憶體管理
+- 使用多進程加速
+
+### 安全性
+- API 密鑰使用 .env 管理
+- 敏感文件加入 .gitignore
+- 不在程式碼中硬編碼路徑
+
+### 兼容性
+- 支援 Windows PowerShell 環境
+- 虛擬環境隔離依賴
+- Python 3.8+ 兼容
+
+## 🔧 開發工具
+- 使用 tqdm 顯示進度
+- 詳細日誌輸出
+- 調試模式支援 

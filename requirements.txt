@@ -1,0 +1,83 @@
+# === 2025年最先進 PDF 轉換技術棧 ===
+# 基於 marker: https://github.com/datalab-to/marker
+# 快速高精度 PDF 轉 Markdown + JSON
+
+# === CUDA/GPU 核心依賴 (必須) ===
+# PyTorch CUDA 版本 - 確保 GPU 加速
+torch==2.5.1  # 建議使用官方 cu121 GPU wheel（pip install ... --index-url https://download.pytorch.org/whl/cu121）
+torchvision==0.20.1  # 與 torch 2.5.x 相容
+torchaudio==2.5.1  # 與 torch 2.5.x 相容
+
+# === marker 核心依賴 ===
+# 直接從 GitHub 安裝最新版本
+# git+https://github.com/datalab-to/marker.git
+
+# marker 運行時依賴
+transformers>=4.40.0
+accelerate>=0.25.0
+numpy>=1.24.0,<2.0.0
+pillow>=9.0.0
+opencv-python>=4.8.0
+einops>=0.7.0
+scipy>=1.11.0
+scikit-image>=0.21.0
+pypdfium2>=4.18.0
+pydantic>=2.0.0
+pydantic-settings>=2.0.0
+filetype>=1.2.0
+rapidfuzz>=3.0.0
+ftfy>=6.1.0
+
+# === 可選：LLM 增強品質 ===
+# google-generativeai  # 需設定 GOOGLE_API_KEY
+
+# === 文件處理輔助 ===
+PyMuPDF>=1.23.0
+pdfplumber>=0.10.0
+pandas>=2.0.0
+
+# === 進度顯示和工具 ===
+tqdm>=4.64.0
+click>=8.1.0
+typer>=0.9.0
+
+# === GPU 記憶體最佳化 ===
+# 如果 GPU 記憶體不足，可啟用
+# bitsandbytes>=0.41.0
+
+# === 開發和調試工具 ===
+python-dotenv>=1.0.0
+
+# 最新頂級OCR模型
+# MiniCPM-o 2.6 (OCRBench第1名)
+# MonkeyOCR (革命性架構)
+# PaddleOCR 3.0
+
+# 核心視覺處理
+timm
+pillow
+opencv-python
+numpy
+einops
+
+# 文件處理增強
+PyMuPDF
+pdfplumber
+pandas
+supervision
+
+# 基礎依賴
+langdetect
+
+# 高級表格檢測和OCR
+paddleocr
+opencv-contrib-python
+Pillow
+
+# 圖像處理增強
+numpy
+opencv-contrib-python
+
+# 可選：GPU加速（如果有CUDA）
+# torch==2.0.1+cu118
+# torchvision==0.15.2+cu118 

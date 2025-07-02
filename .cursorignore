@@ -1,0 +1,53 @@
+# === 模型文件和快取 ===
+*.pt
+*.pth
+*.bin
+*.safetensors
+*.onnx
+
+# === 大型數據文件 ===
+*.pdf
+*.mp4
+*.avi
+*.wav
+*.mp3
+
+# === 快取目錄 ===
+__pycache__/
+.cache/
+models/
+checkpoints/
+.transformers_cache/
+.huggingface/
+*.pyc
+*.pyo
+
+# === 環境和配置 ===
+.env
+.venv/
+venv/
+env/
+.python-version
+
+# === 輸出目錄 (避免索引大量生成文件) ===
+(測試)測試文件輸出/
+(測試)測試文件輸出_*/
+輸出資料夾/
+temp/
+tmp/
+
+# === 系統文件 ===
+.DS_Store
+Thumbs.db
+*.tmp
+*.log
+
+# === IDE 配置 ===
+.vscode/settings.json
+.idea/
+*.swp
+*.swo
+
+# === Git 相關 ===
+.git/
+*.orig 
