@@ -39,6 +39,7 @@ try:
     from marker.output import text_from_rendered
     from tqdm import tqdm
     from gemini_chart_processor import GeminiChartProcessor
+    from gemini_table_merge_processor import GeminiTableMergeProcessor
 except ImportError as e:
     print(f"❌ 依賴套件導入失敗: {e}")
     print("請先安裝依賴:")
@@ -73,6 +74,7 @@ class EnhancedPDFProcessor:
         self.device = self._check_gpu_environment()
         self.pdf_converter = None
         self.gemini_processor = None
+        self.table_merge_processor = None
         self._initialize_components()
     
     def _check_gpu_environment(self) -> str:
@@ -129,6 +131,19 @@ class EnhancedPDFProcessor:
                     self.gemini_processor = None
             else:
                 print("⚠️ GEMINI 圖表轉換功能未啟用")
+            
+            # 初始化 GEMINI 表格合併處理器（如果啟用）
+            if enabled_features.get("llm_table_merge", False):
+                table_merge_config = self.config.get("llm_table_merge_processor", {})
+                try:
+                    self.table_merge_processor = GeminiTableMergeProcessor(table_merge_config)
+                    print("✅ GEMINI 表格合併處理器初始化完成")
+                except Exception as e:
+                    logger.error(f"GEMINI 表格合併處理器初始化失敗: {e}")
+                    print("⚠️ GEMINI 表格合併功能初始化失敗")
+                    self.table_merge_processor = None
+            else:
+                print("⚠️ GEMINI 表格合併功能未啟用")
             
             print("✅ 所有組件初始化完成")
             
@@ -310,15 +325,31 @@ class EnhancedPDFProcessor:
                 # 獲取基礎 markdown 和結構化數據
                 base_markdown = result.markdown
                 
-                # 如果沒有啟用 GEMINI 功能，直接返回基礎結果
+                # 第一步：表格合併處理（如果啟用）
+                enhanced_markdown = base_markdown
+                table_merge_applied = False
+                
+                if self.table_merge_processor:
+                    logger.info("🧠 執行智能表格合併...")
+                    table_merge_success, merged_markdown = self.table_merge_processor.process_markdown_content(base_markdown)
+                    if table_merge_success:
+                        enhanced_markdown = merged_markdown
+                        table_merge_applied = True
+                        logger.info("✅ 表格合併處理完成")
+                    else:
+                        logger.info("📋 無需表格合併或合併失敗，保持原內容")
+                
+                # 如果沒有啟用 GEMINI 圖表功能，返回結果（可能包含表格合併）
                 if not self.gemini_processor:
+                    processing_mode = "marker_with_table_merge" if table_merge_applied else "marker_only"
                     metadata = {
                         "source_file": str(pdf_path),
                         "device": self.device,
-                        "processing_mode": "marker_only",
-                        "gemini_enhancements": 0
+                        "processing_mode": processing_mode,
+                        "gemini_enhancements": 0,
+                        "table_merge_applied": table_merge_applied
                     }
-                    return True, base_markdown, metadata
+                    return True, enhanced_markdown, metadata
                 
                 # 獲取結構化區塊信息
                 document = self.pdf_converter.build_document(str(pdf_path))
@@ -416,8 +447,8 @@ class EnhancedPDFProcessor:
                 
                 print(f"📊 總共檢測到 {total_blocks} 個區塊，符合 GEMINI 處理條件的: {len(gemini_regions)} 個")
                 
-                # 批次處理 GEMINI 區域
-                enhanced_markdown = base_markdown
+                # 批次處理 GEMINI 區域 - 基於已經可能合併過表格的內容
+                chart_enhanced_markdown = enhanced_markdown  # 使用可能已經合併表格的版本
                 gemini_results = []
                 
                 if gemini_regions:
@@ -436,23 +467,27 @@ class EnhancedPDFProcessor:
                     # 調用 GEMINI 批次處理
                     gemini_results = self.gemini_processor.batch_process_regions(batch_data)
                     
-                    # 將 GEMINI 結果整合到 markdown 中
-                    enhanced_markdown = self._integrate_gemini_results(
-                        base_markdown, gemini_regions, gemini_results
+                    # 將 GEMINI 結果整合到 markdown 中 - 基於已經合併表格的版本
+                    chart_enhanced_markdown = self._integrate_gemini_results(
+                        enhanced_markdown, gemini_regions, gemini_results
                     )
                 
                 # 準備最終元數據
+                processing_mode = "marker_full_enhanced" if table_merge_applied else "marker_with_gemini"
+                final_markdown = chart_enhanced_markdown if gemini_results else enhanced_markdown
+                
                 metadata = {
                     "source_file": str(pdf_path),
                     "device": self.device,
-                    "processing_mode": "marker_with_gemini",
+                    "processing_mode": processing_mode,
                     "gemini_enhancements": len([r for r in gemini_results if r.get("success", False)]),
+                    "table_merge_applied": table_merge_applied,
                     "total_regions_processed": len(gemini_regions),
                     "pages": len(document.pages) if hasattr(document, 'pages') else None,
                     "images_count": len(result.images) if hasattr(result, 'images') and result.images else 0
                 }
                 
-                return True, enhanced_markdown, metadata
+                return True, final_markdown, metadata
                 
         except Exception as e:
             logger.error(f"增強處理失敗 {pdf_path}: {e}")

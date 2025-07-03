@@ -17,17 +17,19 @@
     ]
   },
   "llm_chart_processor": {
-    "enabled_block_types": ["Table", "Figure", "Picture", "Chart"],
-    "model": "gemini-2.5-flash",
+    "enabled_block_types": ["Table", "Figure", "List", "Chart"],
+    "model": "gemini-2.0-flash-exp",
     "max_output_tokens": 3000,
     "temperature": 0.3,
-    "prompt_template": "請詳細描述這張圖片中的內容，包括所有文字、數據、結構等信息。如果是表格，請按行列順序完整轉錄所有內容。如果是圖表，請描述圖表類型、數據趨勢、標籤等。如果有不可辨識的區域，請誠實說明。請用中文回應，輸出格式要求：內容緊湊連續，不要出現空行，每一行都要包含有效資訊。"
+    "requests_per_minute": 30,
+    "prompt_template": "請詳細描述這張圖片中的內容，轉換為完整的純文字描述。回答中絕對不能出現空行，每一行都必須包含有效內容，如需分段請使用句號或分號連接而不是空行，輸出要緊湊連續且資訊完整無遺漏。如果是表格請按順序轉錄所有表頭和數據保持對應關係，如果是圖表請描述圖表類型軸標籤數據點趨勢圖例內容，如果是列表請逐項列出所有內容保持層級結構。請用中文回應。"
   },
   "llm_table_merge_processor": {
-    "model": "gemini-2.5-flash",
+    "model": "gemini-2.0-flash-lite",
     "max_output_tokens": 3000,
     "temperature": 0.3,
-    "prompt_template": "分析以下內容，識別是否存在跨頁分割的表格。如果發現跨頁表格，請將其智能合併為完整的表格格式。保持原有的表格結構和所有數據完整性。如果沒有跨頁表格，請保持原內容不變。請用中文回應，輸出純文字格式的表格。"
+    "requests_per_minute": 30,
+    "prompt_template": "請分析以下 Markdown 內容，識別是否存在跨頁分割的表格。\n\n任務要求：\n1. 仔細檢查是否有表格在頁面邊界處被中斷分割\n2. 識別被分割表格的結構特徵（列數、標題、數據類型等）\n3. 如果發現跨頁表格，請將其智能合併為完整的表格格式\n4. 保持原有的表格結構、所有數據完整性和格式\n5. 如果沒有跨頁表格，請保持原內容不變\n\n注意事項：\n- 確保表格標題行正確對應\n- 保持數據的邏輯順序和格式\n- 移除重複的標題行\n- 使用標準的 Markdown 表格語法\n- 保留所有原始數據，不得遺漏\n\n請用中文回應，輸出純文字格式的 Markdown 內容：\n\n---內容開始---\n{content}\n---內容結束---"
   },
   "s2t_converter": {
     "config": "s2t",

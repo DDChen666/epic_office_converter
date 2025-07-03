@@ -55,15 +55,17 @@ DEFAULT_CONFIG = {
     },
     "llm_chart_processor": {
         "enabled_block_types": ["Table", "Figure", "List", "Chart"],
-        "model": "gemini-2.5-flash",
+        "model": "gemini-2.0-flash-exp",
         "max_output_tokens": 3000,
         "temperature": 0.3,
-        "prompt_template": "請詳細描述這張圖片中的內容，包括所有文字、數據、結構等信息。如果是表格，請按行列順序完整轉錄所有內容。如果是圖表，請描述圖表類型、數據趨勢、標籤等。如果有不可辨識的區域，請誠實說明。請用中文回應。"
+        "requests_per_minute": 30,
+        "prompt_template": "請詳細描述這張圖片中的內容，轉換為完整的純文字描述。回答中絕對不能出現空行，每一行都必須包含有效內容，如需分段請使用句號或分號連接而不是空行，輸出要緊湊連續且資訊完整無遺漏。如果是表格請按順序轉錄所有表頭和數據保持對應關係，如果是圖表請描述圖表類型軸標籤數據點趨勢圖例內容，如果是列表請逐項列出所有內容保持層級結構。請用中文回應。"
     },
     "llm_table_merge_processor": {
-        "model": "gemini-2.5-flash",
+        "model": "gemini-2.0-flash-lite",
         "max_output_tokens": 3000,
         "temperature": 0.3,
+        "requests_per_minute": 30,
         "prompt_template": "分析以下內容，識別是否存在跨頁分割的表格。如果發現跨頁表格，請將其智能合併為完整的表格格式。保持原有的表格結構和所有數據完整性。如果沒有跨頁表格，請保持原內容不變。請用中文回應，輸出純文字格式的表格。"
     },
     "s2t_converter": {
@@ -543,15 +545,23 @@ class MainProcessor:
         if enabled_features.get("llm_chart_conversion"):
             llm_config = self.config.get("llm_chart_processor", {})
             enabled_types = llm_config.get("enabled_block_types", [])
-            model = llm_config.get("model", "gemini-2.5-flash")
+            model = llm_config.get("model", "gemini-2.0-flash-exp")
+            temperature = llm_config.get("temperature", 0.3)
+            rpm = llm_config.get("requests_per_minute", 30)
             print(f"   🤖 LLM 圖表轉換模型: {model}")
+            print(f"   🎛️ 溫度參數: {temperature}")
+            print(f"   🚥 速率限制: {rpm} 請求/分鐘")
             print(f"   📊 處理類型: {', '.join(enabled_types)}")
             print(f"   🔑 需要 GOOGLE_API_KEY 環境變數（可選 GOOGLE_API_KEY2 雙key負載均衡）")
         
         if enabled_features.get("llm_table_merge"):
             llm_merge_config = self.config.get("llm_table_merge_processor", {})
-            model = llm_merge_config.get("model", "gemini-2.5-flash")
+            model = llm_merge_config.get("model", "gemini-2.0-flash-exp")
+            temperature = llm_merge_config.get("temperature", 0.3)
+            rpm = llm_merge_config.get("requests_per_minute", 30)
             print(f"   🧠 LLM 表格合併模型: {model}")
+            print(f"   🎛️ 溫度參數: {temperature}")
+            print(f"   🚥 速率限制: {rpm} 請求/分鐘")
             print(f"   🔑 需要 GOOGLE_API_KEY 環境變數（可選 GOOGLE_API_KEY2 雙key負載均衡）")
         
         print("=" * 60)
@@ -634,12 +644,44 @@ class MainProcessor:
                     print("⚠️ 無效的類型設定，保持原設定")
             
             # 配置模型參數
-            current_model = self.config.get("llm_chart_processor", {}).get("model", "gemini-2.0-flash")
+            current_model = self.config.get("llm_chart_processor", {}).get("model", "gemini-2.0-flash-exp")
             response = input(f"GEMINI 模型 (當前: {current_model}) [回車保持]: ").strip()
             if response:
                 if "llm_chart_processor" not in self.config:
                     self.config["llm_chart_processor"] = {}
                 self.config["llm_chart_processor"]["model"] = response
+            
+            # 配置溫度參數
+            current_temp = self.config.get("llm_chart_processor", {}).get("temperature", 0.3)
+            response = input(f"溫度參數 (0-2, 當前: {current_temp}) [回車保持]: ").strip()
+            if response:
+                try:
+                    temp_value = float(response)
+                    if 0 <= temp_value <= 2:
+                        if "llm_chart_processor" not in self.config:
+                            self.config["llm_chart_processor"] = {}
+                        self.config["llm_chart_processor"]["temperature"] = temp_value
+                        print(f"✅ 已設定溫度參數: {temp_value}")
+                    else:
+                        print("⚠️ 溫度參數必須在 0-2 之間，保持原設定")
+                except ValueError:
+                    print("⚠️ 無效的溫度參數，保持原設定")
+            
+            # 配置速率限制
+            current_rpm = self.config.get("llm_chart_processor", {}).get("requests_per_minute", 30)
+            response = input(f"速率限制 (請求/分鐘, 當前: {current_rpm}) [回車保持]: ").strip()
+            if response:
+                try:
+                    rpm_value = int(response)
+                    if rpm_value > 0:
+                        if "llm_chart_processor" not in self.config:
+                            self.config["llm_chart_processor"] = {}
+                        self.config["llm_chart_processor"]["requests_per_minute"] = rpm_value
+                        print(f"✅ 已設定速率限制: {rpm_value} 請求/分鐘")
+                    else:
+                        print("⚠️ 速率限制必須大於 0，保持原設定")
+                except ValueError:
+                    print("⚠️ 無效的速率限制，保持原設定")
             
             # 提醒設定API金鑰
             print("\n🔑 重要提醒:")
