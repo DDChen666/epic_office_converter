@@ -1,6 +1,14 @@
-# 📄 統一文件處理系統
+# 🚀 Epic Office Converter - 通用文檔轉換系統
 
-> 基於 `main_processor.py` 的智能文檔處理工具，集成PDF轉換、LLM圖表轉換、簡繁轉換和空格清理功能
+> 基於Python的智能文檔轉換工具，支援PDF、Word、Excel、PowerPoint、Markdown等多種格式互相轉換
+
+[![Python 3.8+](https://img.shields.io/badge/python-3.8+-blue.svg)](https://www.python.org/downloads/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
+[![GitHub stars](https://img.shields.io/github/stars/DDChen666/epic_office_converter.svg)](https://github.com/DDChen666/epic_office_converter/stargazers)
+
+## 🎯 項目概述
+
+**Epic Office Converter** 是一個功能強大的通用文檔轉換系統，在原有「資料清洗」項目基礎上大幅擴展，提供完整的多格式文檔轉換解決方案。
 
 ## 🎯 系統概述
 
