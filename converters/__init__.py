@@ -9,11 +9,13 @@ from .word_converter import WordConverter
 from .excel_converter import ExcelConverter
 from .powerpoint_converter import PowerPointConverter
 from .markdown_converter import MarkdownConverter
+from .html_converter import HTMLConverter
 
 __all__ = [
     'PDFConverter',
     'WordConverter', 
     'ExcelConverter',
     'PowerPointConverter',
-    'MarkdownConverter'
+    'MarkdownConverter',
+    'HTMLConverter'
 ]

@@ -296,12 +296,19 @@ class PDFConverter(BaseConverter):
             
             for page_num in range(len(doc)):
                 page = doc[page_num]
+                # 安全地獲取註釋數量
+                try:
+                    annots = list(page.annots()) if page.annots() else []
+                    annot_count = len(annots)
+                except:
+                    annot_count = 0
+                
                 page_data = {
                     "page_number": page_num + 1,
                     "text": page.get_text(),
                     "images": len(page.get_images()),
                     "links": len(page.get_links()),
-                    "annotations": len(page.annots()) if page.annots() else 0
+                    "annotations": annot_count
                 }
                 json_data["pages"].append(page_data)
             

@@ -1,6 +1,6 @@
 {
   "supported_formats": {
-    "input_formats": ["pdf", "docx", "doc", "xlsx", "xls", "pptx", "ppt", "md", "txt", "html", "rtf"],
+    "input_formats": ["pdf", "docx", "doc", "xlsx", "xls", "pptx", "ppt", "md", "txt", "html", "htm", "rtf"],
     "output_formats": ["pdf", "docx", "xlsx", "pptx", "md", "txt", "html", "rtf", "json"]
   },
   "conversion_matrix": {
@@ -45,11 +45,16 @@
       "ai_enhanced": false
     },
     "txt": {
-      "supported_outputs": ["pdf", "docx", "md", "html", "json"],
+      "supported_outputs": ["pdf", "docx", "html", "json", "md"],
       "default_processor": "text_processor",
       "ai_enhanced": false
     },
     "html": {
+      "supported_outputs": ["pdf", "docx", "md", "txt", "json"],
+      "default_processor": "html_processor",
+      "ai_enhanced": false
+    },
+    "htm": {
       "supported_outputs": ["pdf", "docx", "md", "txt", "json"],
       "default_processor": "html_processor",
       "ai_enhanced": false

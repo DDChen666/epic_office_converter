@@ -1,0 +1,46 @@
+{
+  "conversion_info": {
+    "input_file": "輸入\\2024年巴菲特股东信中文.pdf",
+    "output_file": "測試結果\\2024年巴菲特股东信中文_49e61b80.json",
+    "input_format": "pdf",
+    "output_format": "json",
+    "converter": "PDFConverter",
+    "timestamp": "2025-08-16T01:37:25.869800",
+    "file_size": {
+      "input": 400417,
+      "output": 40186
+    }
+  },
+  "processing_options": {
+    "ai_enhancement": {
+      "enabled": true,
+      "features": [
+        "chart_conversion",
+        "table_merge",
+        "image_description"
+      ],
+      "models": {
+        "primary": "gemini-2.0-flash-exp",
+        "fallback": "gemini-2.0-flash-lite"
+      }
+    },
+    "language_processing": {
+      "simplified_to_traditional": true,
+      "space_cleaning": true,
+      "encoding_detection": true
+    },
+    "output_options": {
+      "preserve_formatting": true,
+      "include_metadata": true,
+      "batch_processing": true,
+      "parallel_processing": true
+    }
+  },
+  "additional_info": {
+    "extraction_details": {
+      "total_pages": 12,
+      "total_images": 0,
+      "total_links": 0
+    }
+  }
+}

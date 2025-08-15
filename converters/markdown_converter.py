@@ -83,7 +83,7 @@ class MarkdownConverter(BaseConverter):
         return ["md", "markdown", "txt"]
     
     def _get_supported_output_formats(self) -> List[str]:
-        return ["pdf", "docx", "html", "txt", "json"]
+        return ["pdf", "docx", "html", "txt", "json", "md"]
     
     def convert(self, input_path: Path, output_format: str, 
                 output_dir: Path = None, **kwargs) -> ConversionResult:
@@ -130,6 +130,8 @@ class MarkdownConverter(BaseConverter):
                 return self._convert_to_text(input_path, output_path, **kwargs)
             elif output_format.lower() == "json":
                 return self._convert_to_json(input_path, output_path, **kwargs)
+            elif output_format.lower() == "md":
+                return self._convert_to_md(input_path, output_path, **kwargs)
             else:
                 return ConversionResult(
                     success=False,
@@ -672,4 +674,56 @@ class MarkdownConverter(BaseConverter):
             return ConversionResult(
                 success=False,
                 error_message=f"JSON轉換失敗: {str(e)}"
+            )
+    
+    def _convert_to_md(self, input_path: Path, output_path: Path, **kwargs) -> ConversionResult:
+        """轉換為Markdown格式（主要用於TXT到MD的轉換）"""
+        try:
+            md_content = self._read_markdown_content(input_path)
+            
+            # 如果輸入是純文字，轉換為基本Markdown格式
+            if input_path.suffix.lower() == '.txt':
+                lines = md_content.split('\n')
+                processed_lines = []
+                
+                for line in lines:
+                    line = line.strip()
+                    if not line:
+                        processed_lines.append("")
+                        continue
+                    
+                    # 簡單的標題檢測（全大寫或以數字開頭）
+                    if line.isupper() and len(line) < 100:
+                        processed_lines.append(f"## {line}")
+                    elif line[0].isdigit() and ('.' in line[:10] or ')' in line[:10]):
+                        processed_lines.append(f"### {line}")
+                    else:
+                        processed_lines.append(line)
+                
+                final_content = '\n'.join(processed_lines)
+            else:
+                # 如果已經是Markdown，直接複製
+                final_content = md_content
+            
+            # 保存Markdown內容
+            with open(output_path, 'w', encoding='utf-8') as f:
+                f.write(final_content)
+            
+            metadata = self.create_metadata(input_path, output_path, {
+                "conversion_method": "Text to Markdown formatting",
+                "original_format": input_path.suffix,
+                "lines_processed": len(final_content.split('\n'))
+            })
+            self.save_metadata(metadata, output_path)
+            
+            return ConversionResult(
+                success=True,
+                output_path=output_path,
+                metadata=metadata
+            )
+            
+        except Exception as e:
+            return ConversionResult(
+                success=False,
+                error_message=f"Markdown轉換失敗: {str(e)}"
             )

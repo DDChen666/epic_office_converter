@@ -1,6 +1,6 @@
 # 🚀 Epic Office Converter - 通用文檔轉換系統
 
-> 基於Python的智能文檔轉換工具，支援PDF、Word、Excel、PowerPoint、Markdown等多種格式互相轉換
+> 基於 Python 的智能文檔轉換工具，支援 PDF、Word、Excel、PowerPoint、Markdown 等多種格式互相轉換
 
 [![Python 3.8+](https://img.shields.io/badge/python-3.8+-blue.svg)](https://www.python.org/downloads/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
@@ -26,7 +26,7 @@
 - **統一配置管理** - 通過 `processor_config.json` 控制所有功能
 - **標準目錄結構** - 使用 `輸入/` 和 `輸出/` 目錄
 - **流水線處理** - 按配置順序自動執行啟用功能
-- **錯誤處理機制** - GEMINI 功能含重試機制（20秒延遲，最多3次）
+- **錯誤處理機制** - GEMINI 功能含重試機制（20 秒延遲，最多 3 次）
 - **統一日誌系統** - 所有日誌統一輸出到 `logs/` 目錄
 
 ## 📂 目錄結構
@@ -63,7 +63,7 @@ pip install -r requirements.txt
 .\install_and_setup.ps1
 ```
 
-### 2. 配置 GOOGLE_API_KEY（使用LLM功能時需要）
+### 2. 配置 GOOGLE_API_KEY（使用 LLM 功能時需要）
 
 ```bash
 # 創建 .env 文件（單 API key）
@@ -75,6 +75,7 @@ echo "GOOGLE_API_KEY2=your_secondary_api_key" >> .env
 ```
 
 **🔑 雙 API Key 功能**：
+
 - ✅ 自動負載均衡：輪流使用兩個 API key
 - ✅ 智能切換：當一個 key 遇到配額/錯誤時自動切換
 - ✅ 提高穩定性：避免單一 API key 限制
@@ -137,8 +138,8 @@ python main_processor.py
 
 ### 功能開關說明
 
-- **pdf_to_markdown**: PDF轉Markdown功能
-- **llm_chart_conversion**: LLM圖表轉換功能（需要GOOGLE_API_KEY）
+- **pdf_to_markdown**: PDF 轉 Markdown 功能
+- **llm_chart_conversion**: LLM 圖表轉換功能（需要 GOOGLE_API_KEY）
 - **simplified_to_traditional**: 簡繁轉換功能
 - **space_cleaning**: 空格清除功能
 
@@ -147,16 +148,18 @@ python main_processor.py
 ### 配置要求
 
 1. **API 金鑰設置**
+
    ```bash
    # 在 .env 文件中設置（單 key）
    GOOGLE_API_KEY=your_google_api_key_here
-   
+
    # 或雙 key 負載均衡（推薦）
    GOOGLE_API_KEY=your_primary_api_key
    GOOGLE_API_KEY2=your_secondary_api_key
    ```
-   
+
    **雙 API Key 優勢**：
+
    - 🚀 提升處理速度：兩個 key 並行使用
    - 🛡️ 增強穩定性：自動故障切換
    - 📈 擴展配額：雙倍 API 使用限額
@@ -169,41 +172,43 @@ python main_processor.py
 
 ### 處理類型
 
-| 類型 | 說明 | 處理方式 |
-|------|------|----------|
-| **Table** | 表格結構 | 按行列順序完整轉錄 |
-| **Figure** | 圖表/圖形 | 識別類型、軸標籤、數據趨勢 |
-| **Picture** | 圖片內容 | 描述視覺元素和內容 |
-| **Chart** | 圖表元素 | 描述數據關係和視覺信息 |
+| 類型        | 說明      | 處理方式                   |
+| ----------- | --------- | -------------------------- |
+| **Table**   | 表格結構  | 按行列順序完整轉錄         |
+| **Figure**  | 圖表/圖形 | 識別類型、軸標籤、數據趨勢 |
+| **Picture** | 圖片內容  | 描述視覺元素和內容         |
+| **Chart**   | 圖表元素  | 描述數據關係和視覺信息     |
 
 ### 輸出格式
 
-GEMINI處理的內容會使用以下格式**直接替換**原始表格/圖片位置：
+GEMINI 處理的內容會使用以下格式**直接替換**原始表格/圖片位置：
 
 ```markdown
-<此描述由gemini查看圖片或表格後生成>
-這是一個包含公司財務數據的表格，共3行4列：
+<此描述由 gemini 查看圖片或表格後生成>
+這是一個包含公司財務數據的表格，共 3 行 4 列：
 
 表頭：年份、營業收入、淨利潤、成長率
 
 數據內容：
-- 2021年：營業收入100億元，淨利潤10億元，成長率15%
-- 2022年：營業收入115億元，淨利潤12億元，成長率20%
-- 2023年：營業收入138億元，淨利潤15億元，成長率25%
+
+- 2021 年：營業收入 100 億元，淨利潤 10 億元，成長率 15%
+- 2022 年：營業收入 115 億元，淨利潤 12 億元，成長率 20%
+- 2023 年：營業收入 138 億元，淨利潤 15 億元，成長率 25%
 
 表格顯示了穩定的財務成長趨勢...
-</此描述由gemini查看圖片或表格後生成>
+</此描述由 gemini 查看圖片或表格後生成>
 ```
 
 **重要說明**：
+
 - ✅ GEMINI 分析內容只會在原始表格/圖片的指定位置進行替換
 - ✅ 不會在文檔底部生成額外的分析內容
 - ✅ 一對一精確替換，保持文檔結構清潔
 
 ### 錯誤處理機制
 
-- **自動重試**: 遇到錯誤時暫停20秒後重試
-- **最大重試**: 3次重試機會
+- **自動重試**: 遇到錯誤時暫停 20 秒後重試
+- **最大重試**: 3 次重試機會
 - **詳細日誌**: 記錄每次嘗試的詳細信息
 
 #### 📊 增強錯誤記錄功能
@@ -211,6 +216,7 @@ GEMINI處理的內容會使用以下格式**直接替換**原始表格/圖片位
 系統具備詳細的錯誤記錄機制，特別針對 GEMINI API 調用：
 
 **完整錯誤診斷信息**：
+
 - ✅ 錯誤類型和完整 traceback
 - ✅ 錯誤發生的具體時間戳
 - ✅ API 請求參數記錄（隱藏敏感信息）
@@ -220,18 +226,19 @@ GEMINI處理的內容會使用以下格式**直接替換**原始表格/圖片位
 
 **常見錯誤解決方案**：
 
-| 錯誤類型 | 可能原因 | 解決方案 |
-|----------|----------|----------|
-| `Response.text 為 None` | 內容被安全過濾器攔截 | 檢查圖片內容是否適當，重試或調整prompt |
-| `API 調用失敗` | 網絡問題或API配額 | 檢查網絡連接和API餘額 |
-| `認證失敗` | API密鑰錯誤 | 確認 `.env` 中的 `GOOGLE_API_KEY` 正確 |
+| 錯誤類型                | 可能原因             | 解決方案                                |
+| ----------------------- | -------------------- | --------------------------------------- |
+| `Response.text 為 None` | 內容被安全過濾器攔截 | 檢查圖片內容是否適當，重試或調整 prompt |
+| `API 調用失敗`          | 網絡問題或 API 配額  | 檢查網絡連接和 API 餘額                 |
+| `認證失敗`              | API 密鑰錯誤         | 確認 `.env` 中的 `GOOGLE_API_KEY` 正確  |
 
 **詳細日誌格式範例**：
+
 ```json
 {
   "timestamp": "2024-01-20T15:30:45.123456",
   "context": "GEMINI API 響應檢查 - Table",
-  "error_type": "ValueError", 
+  "error_type": "ValueError",
   "error_message": "Response.text 為 None，可能是內容被安全過濾器攔截",
   "request_params": {
     "model": "gemini-2.0-flash",
@@ -246,26 +253,29 @@ GEMINI處理的內容會使用以下格式**直接替換**原始表格/圖片位
 ```
 
 **故障排除建議**：
+
 1. 查看 `logs/gemini_chart_processor.log` 了解詳細錯誤信息
 2. 確認圖片清晰度和內容適當性
-3. 檢查API配額和網絡連接狀況
+3. 檢查 API 配額和網絡連接狀況
 4. 必要時聯繫技術支援並提供日誌信息
 
 ### 輸出格式優化
 
-- **無空行輸出**: 系統級prompt確保GEMINI回復不會出現空行
+- **無空行輸出**: 系統級 prompt 確保 GEMINI 回復不會出現空行
 - **緊湊格式**: 每一行都包含有效內容，資訊密度高
-- **自動後處理**: 即使AI未完全遵守格式要求，系統也會自動移除多餘空行
+- **自動後處理**: 即使 AI 未完全遵守格式要求，系統也會自動移除多餘空行
 
 ## 📄 輸出格式說明
 
 ### 標準模式
+
 - `{原檔名}_{hash}.md` - Markdown 內容
 - `{原檔名}_{hash}.json` - 元數據信息
 - `{原檔名}_{hash}.pdf` - 原始 PDF 副本
 
 ### LLM 增強模式
-- `{原檔名}_{hash}_enhanced.md` - 增強版 Markdown（含GEMINI分析）
+
+- `{原檔名}_{hash}_enhanced.md` - 增強版 Markdown（含 GEMINI 分析）
 - `{原檔名}_{hash}_enhanced_metadata.json` - 詳細元數據
 - `{原檔名}_{hash}.pdf` - 原始 PDF 副本
 
@@ -324,30 +334,35 @@ python main_processor.py --config custom_config.json
 ## ⚠️ 系統需求
 
 ### 硬體需求
+
 - **記憶體**: 8GB+ RAM
 - **GPU**: NVIDIA GPU（可選，用於加速）
 - **儲存**: 10GB+ 可用空間
 
 ### 軟體需求
+
 - **Python**: 3.8+
 - **作業系統**: Windows 10/11（支援 PowerShell）
-- **CUDA**: 11.8+（GPU加速時）
+- **CUDA**: 11.8+（GPU 加速時）
 
 ## 🚨 故障排除
 
 ### 常見問題
 
 1. **GEMINI API 錯誤**
+
    ```
    解決方案: 檢查 .env 文件中的 GOOGLE_API_KEY 是否正確設置
    ```
 
 2. **GPU 記憶體不足**
+
    ```
    解決方案: 系統會自動清理 GPU 記憶體，或設置 CUDA_VISIBLE_DEVICES=""
    ```
 
 3. **模塊導入錯誤**
+
    ```
    解決方案: 確保所有依賴已正確安裝：pip install -r requirements.txt
    ```
@@ -372,6 +387,7 @@ cat logs/gemini_chart_processor.log
 ### 完整處理流程
 
 1. **準備文件**
+
    ```
    輸入/
    ├── 2023年財務報告.pdf
@@ -380,6 +396,7 @@ cat logs/gemini_chart_processor.log
    ```
 
 2. **執行處理**
+
    ```bash
    python main_processor.py
    ```
@@ -404,6 +421,7 @@ python main_processor.py --edit-config
 ## 📞 技術支援
 
 如遇到問題，請檢查：
+
 1. 日誌文件：`logs/main_processor.log`
 2. 配置文件：`processor_config.json`
 3. 環境變數：`.env` 文件
@@ -412,4 +430,4 @@ python main_processor.py --edit-config
 ---
 
 **版本**: v2.0.0  
-**最後更新**: 2025-01-15 
+**最後更新**: 2025-01-15

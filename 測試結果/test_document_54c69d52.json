@@ -1,0 +1,54 @@
+{
+  "conversion_info": {
+    "input_file": "測試結果\\test_document.md",
+    "output_file": "測試結果\\test_document_54c69d52.json",
+    "input_format": "md",
+    "output_format": "json",
+    "converter": "MarkdownConverter",
+    "timestamp": "2025-08-16T01:37:28.092935",
+    "file_size": {
+      "input": 431,
+      "output": 1679
+    }
+  },
+  "processing_options": {
+    "ai_enhancement": {
+      "enabled": true,
+      "features": [
+        "chart_conversion",
+        "table_merge",
+        "image_description"
+      ],
+      "models": {
+        "primary": "gemini-2.0-flash-exp",
+        "fallback": "gemini-2.0-flash-lite"
+      }
+    },
+    "language_processing": {
+      "simplified_to_traditional": true,
+      "space_cleaning": true,
+      "encoding_detection": true
+    },
+    "output_options": {
+      "preserve_formatting": true,
+      "include_metadata": true,
+      "batch_processing": true,
+      "parallel_processing": true
+    }
+  },
+  "additional_info": {
+    "extraction_details": {
+      "filename": "test_document.md",
+      "content_length": 249,
+      "lines_count": 27
+    },
+    "structure_summary": {
+      "headings": 4,
+      "paragraphs": 6,
+      "tables": 1,
+      "code_blocks": 1,
+      "images": 0,
+      "links": 0
+    }
+  }
+}

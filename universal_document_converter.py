@@ -28,7 +28,7 @@ if os.name == "nt":
 from base_converter import BaseConverter, ConversionResult
 from converters import (
     PDFConverter, WordConverter, ExcelConverter, 
-    PowerPointConverter, MarkdownConverter
+    PowerPointConverter, MarkdownConverter, HTMLConverter
 )
 
 # 創建logs目錄
@@ -88,7 +88,8 @@ class UniversalDocumentConverter:
             'word': WordConverter,
             'excel': ExcelConverter,
             'powerpoint': PowerPointConverter,
-            'markdown': MarkdownConverter
+            'markdown': MarkdownConverter,
+            'html': HTMLConverter
         }
         
         for name, converter_class in converter_classes.items():
@@ -152,7 +153,9 @@ class UniversalDocumentConverter:
             'ppt': 'powerpoint',
             'md': 'markdown',
             'markdown': 'markdown',
-            'txt': 'markdown'
+            'txt': 'markdown',
+            'html': 'html',
+            'htm': 'html'
         }
         
         converter_name = format_to_converter.get(file_format.lower())

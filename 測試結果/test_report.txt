@@ -1,0 +1,66 @@
+Epic Office Converter - 轉換測試報告
+==================================================
+
+測試時間: 2025-08-16 01:37:35.890840
+總測試數: 28
+成功: 27
+失敗: 1
+成功率: 96.4%
+
+✅ 成功 PDF → MD
+
+✅ 成功 PDF → HTML
+
+✅ 成功 PDF → DOCX
+
+✅ 成功 PDF → TXT
+
+✅ 成功 PDF → JSON
+
+✅ 成功 Markdown → PDF
+
+✅ 成功 Markdown → DOCX
+
+✅ 成功 Markdown → HTML
+
+✅ 成功 Markdown → TXT
+
+✅ 成功 Markdown → JSON
+
+✅ 成功 MD → PDF
+
+✅ 成功 MD → DOCX
+
+✅ 成功 MD → HTML
+
+✅ 成功 MD → TXT
+
+✅ 成功 MD → JSON
+
+✅ 成功 DOCX → PDF
+
+✅ 成功 DOCX → MD
+
+✅ 成功 DOCX → HTML
+
+✅ 成功 DOCX → TXT
+
+✅ 成功 DOCX → JSON
+
+✅ 成功 HTML → PDF
+
+✅ 成功 HTML → MD
+
+✅ 成功 HTML → TXT
+
+✅ 成功 HTML → JSON
+
+✅ 成功 TXT → PDF
+
+❌ 失敗 TXT → MD
+  錯誤: 不支援從 txt 轉換為 md
+
+✅ 成功 TXT → HTML
+
+✅ 成功 TXT → JSON
+
