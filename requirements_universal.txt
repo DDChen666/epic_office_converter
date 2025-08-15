@@ -1,0 +1,96 @@
+# 通用文檔轉換系統依賴包
+# Universal Document Converter Requirements
+
+# === 核心框架 ===
+# Python 基礎依賴
+pathlib2>=2.3.7
+typing-extensions>=4.0.0
+python-dotenv>=1.0.0
+
+# === PDF 處理 ===
+# 高精度PDF轉換 (保留原有marker支援)
+PyMuPDF>=1.23.0  # fitz - PDF處理核心
+pdfplumber>=0.10.0  # PDF表格提取
+reportlab>=4.0.0  # PDF生成
+
+# === Office 文檔處理 ===
+# Word 文檔
+python-docx>=1.1.0  # DOCX處理
+pywin32>=306; sys_platform == "win32"  # Windows COM支援 (.doc文件)
+
+# Excel 文檔
+pandas>=2.0.0  # 數據處理核心
+openpyxl>=3.1.0  # XLSX處理
+xlrd>=2.0.1  # XLS讀取
+xlsxwriter>=3.1.0  # Excel寫入
+
+# PowerPoint 文檔
+python-pptx>=0.6.21  # PPTX處理
+
+# === 文檔轉換引擎 ===
+# Markdown 處理
+markdown>=3.5.0
+markdown-extensions>=0.1.0
+
+# HTML/CSS 處理
+weasyprint>=60.0  # HTML轉PDF
+beautifulsoup4>=4.12.0  # HTML解析
+lxml>=4.9.0  # XML/HTML解析器
+
+# === 圖像處理 ===
+Pillow>=10.0.0  # 圖像處理
+opencv-python>=4.8.0  # 計算機視覺
+
+# === 文字處理 ===
+# 編碼檢測和轉換
+chardet>=5.0.0  # 編碼檢測
+opencc-python-reimplemented>=0.1.7  # 簡繁轉換
+
+# === 並行處理和進度顯示 ===
+tqdm>=4.64.0  # 進度條
+concurrent-futures>=3.1.1; python_version < "3.2"  # 並行處理
+
+# === 日誌和調試 ===
+colorama>=0.4.6  # 彩色輸出
+rich>=13.0.0  # 美觀的終端輸出
+
+# === 可選：AI增強功能 ===
+# 如果需要AI增強功能，取消註釋以下行
+# google-generativeai>=0.3.0  # GEMINI API
+# torch>=2.0.0  # PyTorch (GPU加速)
+# transformers>=4.30.0  # Hugging Face模型
+
+# === 可選：高級轉換功能 ===
+# 如果需要更多轉換格式支援，取消註釋以下行
+# pypandoc>=1.11  # Pandoc Python接口 (需要安裝pandoc)
+# python-magic>=0.4.27  # 文件類型檢測
+
+# === 系統工具 ===
+psutil>=5.9.0  # 系統資源監控
+mimetypes-plus>=1.0.0  # MIME類型檢測增強
+
+# === 開發和測試工具 (可選) ===
+# pytest>=7.0.0
+# pytest-cov>=4.0.0
+# black>=23.0.0
+# flake8>=6.0.0
+
+# === 安裝說明 ===
+# 1. 基礎安裝:
+#    pip install -r requirements_universal.txt
+#
+# 2. Windows用戶額外安裝:
+#    pip install pywin32
+#
+# 3. 如果需要AI功能:
+#    pip install google-generativeai torch
+#
+# 4. 如果需要pandoc支援:
+#    - 先安裝pandoc: https://pandoc.org/installing.html
+#    - 然後: pip install pypandoc
+#
+# 5. Linux用戶可能需要額外安裝:
+#    sudo apt-get install libcairo2-dev libpango1.0-dev libgdk-pixbuf2.0-dev libffi-dev shared-mime-info
+#
+# 6. macOS用戶可能需要:
+#    brew install cairo pango gdk-pixbuf libffi

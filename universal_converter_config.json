@@ -1,0 +1,90 @@
+{
+  "supported_formats": {
+    "input_formats": ["pdf", "docx", "doc", "xlsx", "xls", "pptx", "ppt", "md", "txt", "html", "rtf"],
+    "output_formats": ["pdf", "docx", "xlsx", "pptx", "md", "txt", "html", "rtf", "json"]
+  },
+  "conversion_matrix": {
+    "pdf": {
+      "supported_outputs": ["md", "txt", "html", "json", "docx"],
+      "default_processor": "enhanced_pdf_processor",
+      "ai_enhanced": true
+    },
+    "docx": {
+      "supported_outputs": ["pdf", "md", "txt", "html", "json"],
+      "default_processor": "word_processor",
+      "ai_enhanced": false
+    },
+    "doc": {
+      "supported_outputs": ["pdf", "md", "txt", "html", "json", "docx"],
+      "default_processor": "word_processor",
+      "ai_enhanced": false
+    },
+    "xlsx": {
+      "supported_outputs": ["pdf", "md", "txt", "html", "json", "csv"],
+      "default_processor": "excel_processor",
+      "ai_enhanced": false
+    },
+    "xls": {
+      "supported_outputs": ["pdf", "md", "txt", "html", "json", "csv", "xlsx"],
+      "default_processor": "excel_processor",
+      "ai_enhanced": false
+    },
+    "pptx": {
+      "supported_outputs": ["pdf", "md", "txt", "html", "json"],
+      "default_processor": "powerpoint_processor",
+      "ai_enhanced": true
+    },
+    "ppt": {
+      "supported_outputs": ["pdf", "md", "txt", "html", "json", "pptx"],
+      "default_processor": "powerpoint_processor",
+      "ai_enhanced": true
+    },
+    "md": {
+      "supported_outputs": ["pdf", "docx", "html", "txt", "json"],
+      "default_processor": "markdown_processor",
+      "ai_enhanced": false
+    },
+    "txt": {
+      "supported_outputs": ["pdf", "docx", "md", "html", "json"],
+      "default_processor": "text_processor",
+      "ai_enhanced": false
+    },
+    "html": {
+      "supported_outputs": ["pdf", "docx", "md", "txt", "json"],
+      "default_processor": "html_processor",
+      "ai_enhanced": false
+    },
+    "rtf": {
+      "supported_outputs": ["pdf", "docx", "md", "txt", "html", "json"],
+      "default_processor": "rtf_processor",
+      "ai_enhanced": false
+    }
+  },
+  "processing_options": {
+    "ai_enhancement": {
+      "enabled": true,
+      "features": ["chart_conversion", "table_merge", "image_description"],
+      "models": {
+        "primary": "gemini-2.0-flash-exp",
+        "fallback": "gemini-2.0-flash-lite"
+      }
+    },
+    "language_processing": {
+      "simplified_to_traditional": true,
+      "space_cleaning": true,
+      "encoding_detection": true
+    },
+    "output_options": {
+      "preserve_formatting": true,
+      "include_metadata": true,
+      "batch_processing": true,
+      "parallel_processing": true
+    }
+  },
+  "quality_settings": {
+    "pdf_quality": "high",
+    "image_quality": 95,
+    "compression_level": "medium",
+    "ocr_enabled": true
+  }
+}

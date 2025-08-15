@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-統一文件處理器 - 主程序
+統一文件處理器 - 主程序 (增強版)
 支持選擇性開啟 PDF轉換、簡繁轉換、空格清除功能
+新增通用文檔轉換系統集成
 使用統一的輸入和輸出目錄
 """
 
@@ -752,28 +753,61 @@ def main():
         elif args.process:
             processor.process_all()
         else:
-            # 預設行為：顯示配置並執行處理
+            # 默認行為：顯示配置並詢問是否執行
             processor.show_config()
             
-            # 檢查是否有啟用的功能
-            enabled_features = processor.config.get("enabled_features", {})
-            if not any(enabled_features.values()):
-                print("\n⚠️  沒有啟用任何功能")
-                print("使用 --edit-config 來編輯配置")
-                return
-            
-            # 執行處理
-            response = input("\n開始處理文件？ [y/N]: ").strip().lower()
-            if response == 'y':
-                processor.process_all()
-            else:
-                print("已取消處理")
+            # 檢查是否有通用轉換系統
+            try:
+                from universal_document_converter import UniversalDocumentConverter
+                print("\n🚀 檢測到通用文檔轉換系統!")
+                print("=" * 60)
+                print("💡 您現在有兩種處理選項:")
+                print("1. 🔧 傳統處理流程 (PDF→MD + 簡繁轉換 + 空格清理)")
+                print("2. 🌟 通用文檔轉換 (支援多種格式互轉)")
+                
+                choice = input("\n請選擇處理方式 [1: 傳統流程, 2: 通用轉換, 回車: 傳統流程]: ").strip()
+                
+                if choice == "2":
+                    # 使用通用轉換系統
+                    universal_converter = UniversalDocumentConverter()
+                    universal_converter.show_supported_formats()
+                    
+                    output_format = input("\n請輸入目標格式 (如: pdf, html, docx): ").strip().lower()
+                    if output_format:
+                        print(f"\n🔄 使用通用轉換系統轉換為 {output_format.upper()}...")
+                        stats = universal_converter.convert_directory(
+                            INPUT_DIR,
+                            output_format,
+                            OUTPUT_DIR,
+                            parallel=True
+                        )
+                        
+                        if stats["status"] == "completed":
+                            print(f"\n🎉 通用轉換完成! 成功率: {stats['success_rate']:.1f}%")
+                        else:
+                            print(f"\n⚠️ {stats['message']}")
+                    else:
+                        print("❌ 未指定輸出格式，使用傳統流程")
+                        response = input("\n是否執行傳統處理流程? [y/N]: ").strip().lower()
+                        if response == 'y':
+                            processor.process_all()
+                else:
+                    # 使用傳統流程
+                    response = input("\n是否執行傳統處理流程? [y/N]: ").strip().lower()
+                    if response == 'y':
+                        processor.process_all()
+                        
+            except ImportError:
+                # 沒有通用轉換系統，使用傳統流程
+                response = input("\n是否執行處理流程? [y/N]: ").strip().lower()
+                if response == 'y':
+                    processor.process_all()
                 
     except KeyboardInterrupt:
-        print("\n⏹️ 用戶中斷處理")
+        print("\n\n⚠️ 用戶中斷操作")
     except Exception as e:
-        logger.error(f"程式執行錯誤: {e}")
-        print(f"❌ 執行失敗: {e}")
+        logger.error(f"程序執行失敗: {e}")
+        print(f"❌ 程序執行失敗: {e}")
 
 if __name__ == "__main__":
-    main() 
+    main()
